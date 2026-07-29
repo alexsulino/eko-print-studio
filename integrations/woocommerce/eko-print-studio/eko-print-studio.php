@@ -27,6 +27,15 @@ define('EKO_PS_URL', plugin_dir_url(__FILE__));
 define('EKO_PS_BASENAME', plugin_basename(__FILE__));
 
 /**
+ * Cache-bust plugin assets by file mtime (falls back to plugin version).
+ */
+function eko_ps_asset_ver(string $relative): string {
+	$path = EKO_PS_PATH . ltrim(str_replace('\\', '/', $relative), '/');
+	$mtime = is_readable($path) ? filemtime($path) : false;
+	return $mtime ? (string) $mtime : EKO_PS_VERSION;
+}
+
+/**
  * Architecture:
  * WooCommerce → this plugin → WooCommerce Adapter / Host Bridge → Eko Print Studio SDK → Core
  * This plugin never implements editor logic and never touches Core internals.

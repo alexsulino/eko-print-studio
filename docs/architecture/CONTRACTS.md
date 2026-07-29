@@ -4,13 +4,21 @@
 **Priority:** Bound to [Invariants](./invariants.md) · [System Guarantees](./SYSTEM_GUARANTEES.md)  
 **Fingerprint:** `tests/architecture/fixtures/rest-contract-fingerprint.json`
 
-## Official commerce flow (immutable)
+## Fluxo oficial (imutável)
 
 ```text
 Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-edit → Order
 ```
 
-This sequence is the product contract. Hardening must **preserve** it. See [INV-12](./invariants.md).
+### START_NEW vs RESUME (ADR-0005 / INV-14)
+
+| Origin | Operation |
+|--------|-----------|
+| PDP “Personalizar” | **START_NEW** only |
+| Cart “Editar Personalização” | **RESUME(customizationId)** of that line |
+| Order “Editar Personalização” | **RESUME(customizationId)** of that item |
+
+Open identity = `customizationId` only. Never decide by `productId`, cache, or sessionStorage.
 
 ---
 

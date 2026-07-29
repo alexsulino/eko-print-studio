@@ -18,6 +18,7 @@ describe('Historical Regressions (HR registry)', () => {
     const doc = await read('docs/architecture/HISTORICAL_REGRESSIONS.md')
     expect(doc.includes('HR-01')).toBe(true)
     expect(doc.includes('HR-19')).toBe(true)
+    expect(doc.includes('HR-20')).toBe(true)
     expect(doc.includes('Editor → Save → Woo persistence → CPT → Cart → Resume')).toBe(true)
     expect(doc.includes('JsonMetaPersistence')).toBe(true)
     expect(doc.includes('INV-9')).toBe(true)
@@ -80,6 +81,49 @@ describe('Historical Regressions (HR registry)', () => {
   it('HR-19: host-bridge escapeHtml present', async () => {
     const bridge = await readFile(path.join(pluginRoot, 'assets/js/host-bridge.js'), 'utf8')
     expect(bridge.includes('escapeHtml')).toBe(true)
+  })
+
+  it('HR-20: START_NEW vs RESUME decision is frozen (ADR-0005 / INV-14)', async () => {
+    const doc = await read('docs/architecture/HISTORICAL_REGRESSIONS.md')
+    expect(doc.includes('HR-20')).toBe(true)
+    expect(doc.includes('START_NEW')).toBe(true)
+    expect(doc.includes('RESUME(customizationId)')).toBe(true)
+
+    const bridge = await readFile(path.join(pluginRoot, 'assets/js/host-bridge.js'), 'utf8')
+    // PDP: no URL param → START_NEW; URL eko_customization_id → RESUME (no productId heuristic)
+    expect(bridge.includes("openEditorForProduct(productId, '')")).toBe(true)
+    const startIdx = bridge.indexOf('async function startPersonalization')
+    const startBlock = bridge.slice(startIdx, startIdx + 900)
+    expect(startBlock.includes('urlCustomizationId')).toBe(true)
+    expect(startBlock.includes("openEditorForProduct(productId, '')")).toBe(true)
+    expect(startBlock.includes('openEditorForProduct(productId, cid)')).toBe(true)
+    expect(startBlock.includes('openEditorForProduct(productId, customizationId)')).toBe(false)
+    // Cart RESUME(customizationId) via PDP (redirect + open)
+    const cartIdx = bridge.indexOf('async function startFromCartEdit')
+    const cartBlock = bridge.slice(cartIdx, cartIdx + 1600)
+    expect(cartBlock.includes('eko_customization_id')).toBe(true)
+    expect(cartBlock.includes('openEditorForProduct(productId, customizationId)')).toBe(true)
+    expect(cartBlock.includes("openEditorForProduct(productId, '')")).toBe(false)
+
+    const cartPhp = await readFile(path.join(pluginRoot, 'services/CartPersistence.php'), 'utf8')
+    expect(cartPhp.includes('data-eko-edit-customization')).toBe(true)
+    expect(cartPhp.includes('data-customization-id')).toBe(true)
+
+    const orderView = await readFile(path.join(pluginRoot, 'views/admin-order-item.php'), 'utf8')
+    expect(orderView.includes('data-eko-edit-customization')).toBe(true)
+    expect(orderView.includes('data-customization-id')).toBe(true)
+
+    const admin = await readFile(path.join(pluginRoot, 'assets/js/admin-reopen.js'), 'utf8')
+    expect(admin.includes('[data-eko-edit-customization]')).toBe(true)
+    expect(admin.includes('params.set(\'customizationId\'')).toBe(true)
+
+    const routes = await readFile(path.join(pluginRoot, 'rest/Routes.php'), 'utf8')
+    const ctxIdx = routes.indexOf('function product_context')
+    expect(ctxIdx).toBeGreaterThanOrEqual(0)
+    const ctxBlock = routes.slice(ctxIdx, ctxIdx + 4000)
+    expect(ctxBlock.includes('CustomizationResolver::by_id($hint)')).toBe(true)
+    // HR-20: empty hint → START_NEW (no for_product in product_context)
+    expect(ctxBlock.includes('CustomizationResolver::for_product')).toBe(false)
   })
 
   it('risk matrix and stability docs exist with Level 4 definition', async () => {

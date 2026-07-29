@@ -17,6 +17,13 @@ $template = isset($_GET['templateId']) ? sanitize_text_field(wp_unslash((string)
 $product = isset($_GET['productId']) ? sanitize_text_field(wp_unslash((string) $_GET['productId'])) : ''; // phpcs:ignore
 $rest_url = isset($_GET['restUrl']) ? esc_url_raw(wp_unslash((string) $_GET['restUrl'])) : ''; // phpcs:ignore
 $token = isset($_GET['persistenceToken']) ? sanitize_text_field(wp_unslash((string) $_GET['persistenceToken'])) : ''; // phpcs:ignore
+$preview_zoom = isset($_GET['previewZoomMaxPx']) ? (int) wp_unslash((string) $_GET['previewZoomMaxPx']) : 0; // phpcs:ignore
+if (!in_array($preview_zoom, [1024, 1536, 2048, 3072], true)) {
+	$preview_zoom = (int) ($config['previewZoomMaxPx'] ?? 1536);
+}
+if (!in_array($preview_zoom, [1024, 1536, 2048, 3072], true)) {
+	$preview_zoom = 1536;
+}
 
 // Official reopen key first; sessionId falls back to customizationId (v1 equality).
 if ($customization === '' && $session !== '') {
@@ -37,6 +44,7 @@ $query = http_build_query(array_filter([
 	'hostOrigin'        => home_url('/'),
 	'restUrl'           => $rest_url,
 	'persistenceToken'  => $token,
+	'previewZoomMaxPx'  => $preview_zoom,
 ]));
 
 $src = $editor !== '' ? (rtrim($editor, '/') . (str_contains($editor, '?') ? '&' : '?') . $query) : '';

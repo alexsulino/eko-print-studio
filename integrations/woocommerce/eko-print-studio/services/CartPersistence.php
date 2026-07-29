@@ -100,11 +100,13 @@ final class CartPersistence {
 		$product_id = (string) ($payload['product']['productId'] ?? $cart_item['product_id'] ?? '');
 		$edit = '';
 		if ($customization_id !== '' && $product_id !== '') {
+			$product_url = (string) get_permalink((int) $product_id);
 			$edit = sprintf(
-				' <button type="button" class="button eko-ps-edit-customization" data-eko-edit-customization data-customization-id="%1$s" data-session-id="%2$s" data-product-id="%3$s">%4$s</button>',
+				' <button type="button" class="button eko-ps-edit-customization" data-eko-edit-customization data-customization-id="%1$s" data-session-id="%2$s" data-product-id="%3$s" data-product-url="%4$s">%5$s</button>',
 				esc_attr($customization_id),
 				esc_attr($session_id),
 				esc_attr($product_id),
+				esc_url($product_url),
 				esc_html__('Editar Personalização', 'eko-print-studio')
 			);
 		}

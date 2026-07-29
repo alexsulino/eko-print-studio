@@ -49,6 +49,7 @@ Se você nunca viu o projeto, comece por [01 — Introdução](./01-introduction
 - [Visão do produto](./vision.md)
 - [Arquitetura técnica (legado)](./architecture.md)
 - [Roadmap](./roadmap.md)
+- [Checkpoint 2026-07-17 — Cart Edit → PDP](./checkpoints/2026-07-17-cart-edit-pdp-redirect.md)
 - [ADR Foundation](./adr/0001-foundation.md)
 - [Architectural Invariants (constituição)](./architecture/invariants.md)
 - [System Guarantees](./architecture/SYSTEM_GUARANTEES.md)

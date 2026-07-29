@@ -4,7 +4,7 @@
 
 **Status executivo:** [`ARCHITECTURE_STATUS.md`](./ARCHITECTURE_STATUS.md) · **Estabilidade:** [`STABILITY.md`](./STABILITY.md) (**Nível 4**)
 
-**Prioridade máxima:** [`invariants.md`](./invariants.md) — constituição (INV-1…INV-13).
+**Prioridade máxima:** [`invariants.md`](./invariants.md) — constituição (INV-1…INV-14).
 
 **Garantias:** [`SYSTEM_GUARANTEES.md`](./SYSTEM_GUARANTEES.md) · **Contratos:** [`CONTRACTS.md`](./CONTRACTS.md)
 
@@ -37,13 +37,14 @@ Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-e
 | [Architectural Invariants](./invariants.md) | Constituição |
 | [System Guarantees](./SYSTEM_GUARANTEES.md) | G1–G10 |
 | [Contracts](./CONTRACTS.md) | Contratos imutáveis |
-| [Historical Regressions](./HISTORICAL_REGRESSIONS.md) | HR-01…HR-19 |
+| [Historical Regressions](./HISTORICAL_REGRESSIONS.md) | HR-01…HR-20 |
 | [Risk Matrix](./RISK_MATRIX.md) | Riscos por componente |
 | [Future Improvements](./FUTURE_IMPROVEMENTS.md) | Backlog classificado |
 | [ADR-0001 Foundation](../adr/0001-foundation.md) | Fundação |
 | [ADR-0002 JSON meta](./ADR-0002-wordpress-json-persistence.md) | `wp_slash` |
 | [ADR-0003 Known limitations](./ADR-0003-known-limitations.md) | L1–L7 |
 | [ADR-0004 Official flow](./ADR-0004-official-commerce-flow.md) | Freeze do fluxo |
+| [ADR-0005 START_NEW vs RESUME](./ADR-0005-start-new-vs-resume.md) | Decisão imutável de abertura |
 | [CONTRIBUTING](../../CONTRIBUTING.md) | Regras de PR |
 
 ## ADRs
@@ -54,6 +55,7 @@ Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-e
 | [0002](./ADR-0002-wordpress-json-persistence.md) | WordPress JSON meta persistence |
 | [0003](./ADR-0003-known-limitations.md) | Known limitations (no quick-fix) |
 | [0004](./ADR-0004-official-commerce-flow.md) | Official commerce flow freeze |
+| [0005](./ADR-0005-start-new-vs-resume.md) | Official START_NEW vs RESUME decision |
 
 ## Regression & fitness
 

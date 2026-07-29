@@ -345,12 +345,13 @@ final class Routes {
 				?: $request->get_param('session_id')
 				?: ''
 		));
+		// ADR-0005 / INV-14: product_context open-identity decision.
+		// - hint set (Cart/Order Edit) → RESUME via by_id only
+		// - hint empty (PDP Personalizar) → START_NEW — never for_product / never invent identity
+		// Product-scoped UX status remains on GET /products/{id}/customization (not this endpoint).
 		$customization = null;
 		if ($hint !== '') {
-			// Explicit Edit/reopen: resolve ONLY that id — never substitute another product line.
 			$customization = CustomizationResolver::by_id($hint);
-		} else {
-			$customization = CustomizationResolver::for_product((string) $product_id);
 		}
 
 		// Never echo a cache/hint id as sessionId unless a Customization was resolved.

@@ -56,7 +56,7 @@ if (!empty($preview['domainData']) && is_string($preview['domainData'])) {
 		<p class="description"><?php esc_html_e('Preview legado (domínio). Pedidos novos incluem preview.png raster.', 'eko-print-studio'); ?></p>
 	<?php endif; ?>
 	<p>
-		<?php if ($customization_id !== '' && $product_id !== '') : ?>
+		<?php if ($customization_id !== '') : ?>
 		<button
 			type="button"
 			class="button button-primary eko-ps-edit-customization"

@@ -31,6 +31,16 @@ Prioridade: **Invariantes > Garantias/ADRs > docs de módulo > conveniência**.
 Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-edit → Order
 ```
 
+### Decisão de abertura (imutável — INV-14 / ADR-0005)
+
+```text
+PDP "Personalizar"     → SEMPRE START_NEW
+Carrinho "Editar"      → SEMPRE RESUME(customizationId)
+Pedido "Editar"        → SEMPRE RESUME(customizationId)
+```
+
+Identidade oficial de abertura: **somente `customizationId`**. Proibido resume por `productId`, última sessão, cache ou heurística. Qualquer mudança exige ADR substituta + atualização de INV-14 / HR-20.
+
 Antes de qualquer mudança em persistência, resume, lifecycle, cart, preview, host bridge ou REST:
 
 1. A alteração viola alguma Invariante / Garantia / Contrato?

@@ -211,9 +211,11 @@ describe('v0.8.1 WooCommerce production plugin contracts', () => {
 
     const bridge = await fs.readFile(bridgePath, 'utf8')
     expect(bridge.includes('customization not found')).toBe(true)
-    expect(bridge.includes("lifecycle === 'cart_attached'")).toBe(true)
     expect(bridge.includes('startFromCartEdit')).toBe(true)
     expect(bridge.includes('fetchCustomizationById')).toBe(true)
+    // Official PDP rule: Personalizar always START_NEW (empty hint)
+    expect(bridge.includes("await openEditorForProduct(productId, '')")).toBe(true)
+    expect(bridge.includes('removeAttribute(\'data-customization-id\')')).toBe(true)
     // TEMP strip must not leave orphan object literals
     expect(bridge.includes('type: data.type,')).toBe(false)
   })

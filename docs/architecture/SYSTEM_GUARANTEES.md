@@ -110,6 +110,21 @@ Official endpoints have fixed contract versions (`eko.commerce.cart/1`, `eko.per
 |-------------|--------|
 | `PayloadValidator`, `Routes.php`, fingerprint fixture | Fitness 5 |
 
+### G11 — START_NEW vs RESUME decision
+
+Open target is decided only by entrypoint (ADR-0005 / INV-14):
+
+| Origin | Guarantee |
+|--------|-----------|
+| PDP Personalizar | Always **START_NEW** — never auto-resume |
+| Cart / Order Edit | Always **RESUME(customizationId)** of that line/item |
+
+`productId`, cache, and `sessionStorage` never choose which document to open.
+
+| Responsible | Tests |
+|-------------|--------|
+| `host-bridge.js`, `admin-reopen.js`, cart/order button markup | INV-14; HR-20 |
+
 ## Limits
 
 Guarantees assume:

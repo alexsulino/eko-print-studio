@@ -97,6 +97,19 @@ $sync_flag = isset($_GET['eko_sync']) ? (string) $_GET['eko_sync'] : ''; // phpc
 				<td><input name="<?php echo esc_attr(\EkoPrintStudio\Config\Settings::OPTION_KEY); ?>[button_label]" id="eko_btn" type="text" value="<?php echo esc_attr((string) $settings['button_label']); ?>" /></td>
 			</tr>
 			<tr>
+				<th scope="row"><label for="eko_preview_zoom"><?php esc_html_e('Resolução do Preview Ampliado', 'eko-print-studio'); ?></label></th>
+				<td>
+					<select name="<?php echo esc_attr(\EkoPrintStudio\Config\Settings::OPTION_KEY); ?>[preview_zoom_max_px]" id="eko_preview_zoom">
+						<?php foreach ([1024, 1536, 2048, 3072] as $px) : ?>
+							<option value="<?php echo esc_attr((string) $px); ?>" <?php selected((int) ($settings['preview_zoom_max_px'] ?? 1536), $px); ?>>
+								<?php echo esc_html(sprintf(/* translators: %d: pixels */ __('%d px (lado maior)', 'eko-print-studio'), $px)); ?>
+							</option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e('Maior lado (px) do preview.png oficial gerado no Save/Finalize. A miniatura da PDP continua em 160px; o zoom usa a mesma imagem. Não gera um segundo arquivo.', 'eko-print-studio'); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><?php esc_html_e('Opções', 'eko-print-studio'); ?></th>
 				<td>
 					<label><input type="checkbox" name="<?php echo esc_attr(\EkoPrintStudio\Config\Settings::OPTION_KEY); ?>[preview_enabled]" value="1" <?php checked(!empty($settings['preview_enabled'])); ?> /> <?php esc_html_e('Preview habilitado', 'eko-print-studio'); ?></label><br />

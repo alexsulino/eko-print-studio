@@ -4,6 +4,39 @@ All notable changes to Eko Print Studio are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — product_context START_NEW (ADR-0005 origin fix)
+
+### Fixed
+
+- `Routes::product_context`: empty hint no longer calls `CustomizationResolver::for_product` — PDP receives no `customizationId`/`sessionId`; Cart/Order with hint still use `by_id` only
+- Host open path: `resolveCustomization` never calls for_product; START_NEW uses product+token only; RESUME requires explicit hint + by_id
+- Product-scoped UX status remains on `GET /products/{id}/customization` via `hydratePdp` (unchanged)
+
+### Not changed
+
+- Save / Resume / Finalize / SDK / SessionRepository / JsonMetaPersistence / host-bridge open decision / REST response shape
+
+## [Unreleased] — ADR-0005 / INV-14 / HR-20 (START_NEW vs RESUME constitution)
+
+### Added
+
+- `docs/architecture/ADR-0005-start-new-vs-resume.md` — immutable open decision (PDP=START_NEW; Cart/Order=RESUME(customizationId))
+- INV-14 in `docs/architecture/invariants.md`
+- HR-20 shield in `docs/architecture/HISTORICAL_REGRESSIONS.md` + architecture regression tests
+- CONTRACTS snippet + fitness/required-doc wiring for ADR-0005
+
+### Not changed
+
+- SessionRepository, JsonMetaPersistence, Save/Resume/Finalize, SDK, REST contracts/payloads, Lifecycle, CompositePersistenceProvider, WooCommercePersistenceProvider
+
+## [Unreleased] — PDP START_NEW + order Edit pipeline
+
+### Fixed
+
+- Official decision only: PDP `Personalizar` always `openEditorForProduct(id, '')` (START_NEW); never binds resume ids on the PDP button; clears sessionStorage after add-to-cart
+- Cart/Order `data-eko-edit-customization` remains the only RESUME entry
+- Admin order Edit: always render button when customization id exists; heal `productId` via `order-payload` if needed; enqueue on HPOS order screens; same product_context → resume URL as cart
+
 ## [Unreleased] — Functional stabilization patches (cart/order edit)
 
 ### Fixed

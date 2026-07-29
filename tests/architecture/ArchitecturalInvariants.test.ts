@@ -29,6 +29,7 @@ describe('Architectural Invariants (docs/architecture/invariants.md)', () => {
     expect(invariants.includes('INV-11')).toBe(true)
     expect(invariants.includes('INV-12')).toBe(true)
     expect(invariants.includes('INV-13')).toBe(true)
+    expect(invariants.includes('INV-14')).toBe(true)
     expect(invariants.includes('Architectural Regression Tests')).toBe(true)
 
     const contributing = await read('CONTRIBUTING.md')
@@ -212,11 +213,58 @@ describe('Architectural Invariants (docs/architecture/invariants.md)', () => {
     expect(bridge.includes('function escapeHtml')).toBe(true)
     const renderIdx = bridge.indexOf('function renderPdpStatus')
     expect(renderIdx).toBeGreaterThanOrEqual(0)
-    const block = bridge.slice(renderIdx, renderIdx + 1400)
+    const block = bridge.slice(renderIdx, renderIdx + 2200)
     expect(block.includes('var name = escapeHtml')).toBe(true)
     expect(/\+[\s\n\r]*name[\s\n\r]*\+/.test(block)).toBe(true)
     expect(block.includes('+ documentName +') || block.includes('+ state.summary.documentName +')).toBe(
       false,
     )
+  })
+
+  it('INV-14 / ADR-0005: PDP START_NEW; Cart/Order RESUME(customizationId) only', async () => {
+    const invariants = await read('docs/architecture/invariants.md')
+    expect(invariants.includes('INV-14')).toBe(true)
+    expect(invariants.includes('Personalization Open Decision')).toBe(true)
+    const adr5 = await read('docs/architecture/ADR-0005-start-new-vs-resume.md')
+    expect(adr5.includes('START_NEW')).toBe(true)
+    expect(adr5.includes('RESUME(customizationId)')).toBe(true)
+
+    const bridge = await readFile(path.join(pluginRoot, 'assets/js/host-bridge.js'), 'utf8')
+    // PDP button: URL absent → START_NEW; URL eko_customization_id → RESUME (same openEditorForProduct)
+    const startIdx = bridge.indexOf('async function startPersonalization')
+    expect(startIdx).toBeGreaterThanOrEqual(0)
+    const startBlock = bridge.slice(startIdx, startIdx + 900)
+    expect(startBlock.includes('urlCustomizationId')).toBe(true)
+    expect(startBlock.includes("openEditorForProduct(productId, '')")).toBe(true)
+    expect(startBlock.includes('openEditorForProduct(productId, cid)')).toBe(true)
+    // PDP button never setAttribute resume ids (URL is the source of truth)
+    const applyIdx = bridge.indexOf('function applyButtonState')
+    const applyBlock = bridge.slice(applyIdx, applyIdx + 900)
+    expect(applyBlock.includes('urlCustomizationId')).toBe(true)
+    expect(applyBlock.includes("removeAttribute('data-customization-id')")).toBe(true)
+    expect(applyBlock.includes("setAttribute('data-customization-id'")).toBe(false)
+    // Cart Edit → PDP redirect then RESUME(customizationId)
+    const cartEditIdx = bridge.indexOf('async function startFromCartEdit')
+    const cartEditBlock = bridge.slice(cartEditIdx, cartEditIdx + 1600)
+    expect(cartEditBlock.includes('eko_customization_id')).toBe(true)
+    expect(cartEditBlock.includes('openEditorForProduct(productId, customizationId)')).toBe(true)
+
+    const admin = await readFile(path.join(pluginRoot, 'assets/js/admin-reopen.js'), 'utf8')
+    expect(admin.includes('[data-eko-edit-customization]')).toBe(true)
+    expect(admin.includes('params.set(\'customizationId\'')).toBe(true)
+    // Must not invent open-by-product without customizationId
+    expect(admin.includes('openEditorForProduct(productId, \'\')')).toBe(false)
+
+    const routes = await readFile(path.join(pluginRoot, 'rest/Routes.php'), 'utf8')
+    const ctxIdx = routes.indexOf('function product_context')
+    expect(ctxIdx).toBeGreaterThanOrEqual(0)
+    const ctxBlock = routes.slice(ctxIdx, ctxIdx + 4000)
+    expect(ctxBlock.includes('CustomizationResolver::by_id($hint)')).toBe(true)
+    expect(ctxBlock.includes("if ($hint !== '')")).toBe(true)
+    // START_NEW: empty hint must not call for_product inside product_context
+    expect(ctxBlock.includes('CustomizationResolver::for_product')).toBe(false)
+    // UX-by-product remains on dedicated endpoint
+    expect(routes.includes('function get_product_customization')).toBe(true)
+    expect(routes.includes('CustomizationResolver::for_product($product_id)')).toBe(true)
   })
 })

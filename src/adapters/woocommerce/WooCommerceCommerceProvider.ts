@@ -38,7 +38,12 @@ export class WooCommerceCommerceProvider extends HostCommerceProvider {
         token: context.persistenceToken,
       }),
     )
-    this.editor.configureExport(createSessionExport({ includeRaster: true }))
+    this.editor.configureExport(
+      createSessionExport({
+        includeRaster: true,
+        maxPreviewEdge: context.maxPreviewEdge,
+      }),
+    )
     if (context.hostOrigin) {
       this.targetOrigin = context.hostOrigin
     }

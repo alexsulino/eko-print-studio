@@ -33,7 +33,7 @@ final class Assets {
 			'eko-ps-frontend',
 			EKO_PS_URL . 'assets/css/frontend.css',
 			[],
-			EKO_PS_VERSION
+			eko_ps_asset_ver('assets/css/frontend.css')
 		);
 
 		if (!$needs_bridge) {
@@ -44,7 +44,7 @@ final class Assets {
 			'eko-ps-host',
 			EKO_PS_URL . 'assets/js/host-bridge.js',
 			[],
-			EKO_PS_VERSION,
+			eko_ps_asset_ver('assets/js/host-bridge.js'),
 			true
 		);
 

@@ -288,6 +288,7 @@ describe('Architecture Fitness Functions', () => {
       'docs/architecture/STABILITY.md',
       'docs/architecture/ADR-0003-known-limitations.md',
       'docs/architecture/ADR-0004-official-commerce-flow.md',
+      'docs/architecture/ADR-0005-start-new-vs-resume.md',
       'docs/architecture/RELEASE_POLICY.md',
       'docs/architecture/QUALITY_PIPELINE.md',
       'docs/architecture/GOVERNANCE.md',

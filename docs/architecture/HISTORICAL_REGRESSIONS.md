@@ -35,6 +35,7 @@ Editor → Save → Woo persistence → CPT → Cart → Resume → Re-edit → 
 | HR-17 | Persistência parcial / dual write sem verify | Upsert verify + JsonMeta | INV-1/6 |
 | HR-18 | TEMP debug leaks token/URL in production | INV-11 + FITNESS-11 ban | HistoricalRegressions + Fitness |
 | HR-19 | XSS PDP `documentName` em `innerHTML` | `escapeHtml` in host-bridge (INV-13) | ArchitecturalInvariants INV-13 |
+| HR-20 | Resume por produto / PDP auto-resume → Maria sobrescreve João; Edit abre documento errado | INV-14 + ADR-0005: PDP=START_NEW only; Cart/Order=RESUME(customizationId) only; no resume-by-productId | ArchitecturalInvariants INV-14; HistoricalRegressions HR-20 |
 
 ---
 
@@ -51,5 +52,6 @@ Copy into review notes if the PR touches these areas:
 - [ ] HR-13 Local-only not commercial success  
 - [ ] HR-18 no TEMP `[LOAD]` / `[EDIT]` instrumentation  
 - [ ] HR-19 PDP text still escaped  
+- [ ] HR-20 PDP START_NEW / Cart·Order RESUME(customizationId) intact (ADR-0005)  
 
 Run: `npm run architecture:verify`.

@@ -44,6 +44,10 @@ export async function bootCommerceFromUrl(
   const hostOrigin = params.get('hostOrigin') || undefined
   const restUrl = params.get('restUrl') || undefined
   const persistenceToken = params.get('persistenceToken') || undefined
+  const previewZoomRaw = Number(params.get('previewZoomMaxPx') ?? params.get('maxPreviewEdge') ?? 1536)
+  const maxPreviewEdge = [1024, 1536, 2048, 3072].includes(previewZoomRaw)
+    ? previewZoomRaw
+    : 1536
   const platform =
     options.platform ||
     params.get('platform') ||
@@ -69,6 +73,7 @@ export async function bootCommerceFromUrl(
       customizationId,
       embedMode: embed,
       autosaveMs: Number.isFinite(autosaveMs) ? autosaveMs : 15000,
+      maxPreviewEdge,
       restUrl: restUrl || undefined,
       persistenceToken: persistenceToken || undefined,
       hostOrigin: hostOrigin || undefined,

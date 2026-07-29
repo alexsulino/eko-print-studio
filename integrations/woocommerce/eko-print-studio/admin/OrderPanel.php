@@ -16,28 +16,36 @@ final class OrderPanel {
 	}
 
 	public function assets(string $hook): void {
-		if ($hook !== 'post.php' && $hook !== 'woocommerce_page_wc-orders') {
+		$screen = function_exists('get_current_screen') ? get_current_screen() : null;
+		$allowed_hooks = ['post.php', 'post-new.php', 'woocommerce_page_wc-orders'];
+		$allowed_screens = ['shop_order', 'woocommerce_page_wc-orders'];
+		$ok = in_array($hook, $allowed_hooks, true);
+		if ($screen && isset($screen->id) && in_array((string) $screen->id, $allowed_screens, true)) {
+			$ok = true;
+		}
+		if (!$ok) {
 			return;
 		}
 		wp_enqueue_style(
 			'eko-ps-admin',
 			EKO_PS_URL . 'assets/css/admin.css',
 			[],
-			EKO_PS_VERSION
+			eko_ps_asset_ver('assets/css/admin.css')
 		);
 		wp_enqueue_script(
 			'eko-ps-admin-reopen',
 			EKO_PS_URL . 'assets/js/admin-reopen.js',
 			[],
-			EKO_PS_VERSION,
+			eko_ps_asset_ver('assets/js/admin-reopen.js'),
 			true
 		);
 		wp_localize_script('eko-ps-admin-reopen', 'EkoPsAdmin', [
-			'editorUrl'    => Settings::get('editor_url'),
-			'embedMode'    => Settings::get('embed_mode'),
-			'targetOrigin' => Settings::get('target_origin'),
-			'restUrl'      => esc_url_raw(rest_url('eko-print/v1')),
-			'nonce'        => wp_create_nonce('wp_rest'),
+			'editorUrl'         => Settings::get('editor_url'),
+			'embedMode'         => Settings::get('embed_mode'),
+			'targetOrigin'      => Settings::get('target_origin'),
+			'previewZoomMaxPx'  => (int) Settings::get('preview_zoom_max_px', 1536),
+			'restUrl'           => esc_url_raw(rest_url('eko-print/v1')),
+			'nonce'             => wp_create_nonce('wp_rest'),
 		]);
 	}
 

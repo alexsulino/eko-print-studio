@@ -233,6 +233,24 @@ Principles: Clean Architecture · DDD · Design by Contract · Fail Fast · sing
 
 ---
 
+## INV-14 — Official START_NEW vs RESUME decision
+
+| Field | Content |
+|-------|---------|
+| **Name** | Personalization Open Decision |
+| **Objective** | Exactly one rule decides START_NEW vs RESUME; no heuristics. |
+| **Motivation** | Resume-by-product / PDP auto-resume overwrote cart lines (Maria/João) and opened wrong documents (HR-20). |
+| **Rule** | **PDP** `[data-eko-personalize]` → always **START_NEW** (empty resume hint; never bind resume ids on the PDP button). **Cart/Order** `[data-eko-edit-customization]` → always **RESUME(customizationId)** of that line/item only. Identity for open = `customizationId` only. Cache/`sessionStorage`/`productId`/`templateId` never decide which document to open. |
+| **Expected flow** | PDP → START_NEW → Save → Finalize → Cart → Order → Edit → RESUME(customizationId) |
+| **Forbidden** | Resume by productId/templateId/last session; automatic PDP resume; PDP calling resume with a product-scoped id; inventing a parallel open decision in another module |
+| **If violated** | Overwritten cart lines; wrong art on edit; false “continue” on PDP |
+| **Owners** | `assets/js/host-bridge.js`, `assets/js/admin-reopen.js`, `CartPersistence.php` (button attrs), `views/admin-order-item.php` |
+| **Tests** | ArchitecturalInvariants INV-14; HistoricalRegressions HR-20; FITNESS (constitution docs) |
+
+**ADR:** [ADR-0005](./ADR-0005-start-new-vs-resume.md)
+
+---
+
 ## Architectural Regression Tests
 
 | Invariant | Primary automated coverage |
@@ -250,6 +268,7 @@ Principles: Clean Architecture · DDD · Design by Contract · Fail Fast · sing
 | INV-11 | FITNESS-11; HistoricalRegressions |
 | INV-12 | CONTRACTS + HISTORICAL_REGRESSIONS docs; HistoricalRegressions |
 | INV-13 | `ArchitecturalInvariants.test.ts` (host-bridge escapeHtml) |
+| INV-14 | ArchitecturalInvariants INV-14; HistoricalRegressions HR-20 |
 
 Suite entrypoint: `tests/architecture/ArchitecturalInvariants.test.ts`  
 Run: `npm test` / `npm run architecture:verify`.

@@ -181,6 +181,11 @@ export interface CommerceBootContext {
   customizationId?: string
   embedMode?: CommerceEmbedMode
   autosaveMs?: number
+  /**
+   * Max edge (px) for official commerce raster preview.png generation.
+   * Host setting (e.g. Woo `preview_zoom_max_px`); does not change Save/Finalize flow.
+   */
+  maxPreviewEdge?: number
   /** Remote session persistence credentials (host-issued). */
   restUrl?: string
   persistenceToken?: string

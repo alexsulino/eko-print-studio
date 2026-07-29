@@ -122,6 +122,7 @@
       lang: config.language || 'pt-BR',
       hostOrigin: window.location.origin,
       autosaveMs: String(config.autosaveMs || 15000),
+      previewZoomMaxPx: String(previewZoomMaxPx()),
     });
     if (customization) {
       var cid = customization.customizationId || customization.sessionId || '';
@@ -163,6 +164,45 @@
     audit('editor.closed', {});
   }
 
+  /** PDP preview zoom — display-only lightbox (same overlay pattern as editor shell). */
+  function previewZoomMaxPx() {
+    var n = Number((config && config.previewZoomMaxPx) || (cfg.config && cfg.config.previewZoomMaxPx) || 1536);
+    return [1024, 1536, 2048, 3072].indexOf(n) >= 0 ? n : 1536;
+  }
+
+  function closePreviewZoom() {
+    var el = qs('#eko-ps-preview-zoom');
+    if (el) el.remove();
+  }
+
+  function openPreviewZoom(src) {
+    if (!src) return;
+    closePreviewZoom();
+    var maxPx = previewZoomMaxPx();
+    var root = document.createElement('div');
+    root.id = 'eko-ps-preview-zoom';
+    root.className = 'eko-ps-preview-zoom';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', i18n('previewZoom', 'Preview ampliado'));
+    root.innerHTML =
+      '<div class="eko-ps-preview-zoom__panel">' +
+      '<button type="button" class="eko-ps-preview-zoom__close" data-eko-preview-zoom-close aria-label="Fechar">&times;</button>' +
+      '<img class="eko-ps-preview-zoom__img" src="' +
+      String(src).replace(/"/g, '&quot;') +
+      '" alt="preview.png" style="max-width:min(96vw,' +
+      maxPx +
+      'px);max-height:min(92vh,' +
+      maxPx +
+      'px)" />' +
+      '</div>';
+    document.body.appendChild(root);
+    qs('[data-eko-preview-zoom-close]', root).addEventListener('click', closePreviewZoom);
+    root.addEventListener('click', function (e) {
+      if (e.target === root) closePreviewZoom();
+    });
+  }
+
   function openEmbed(url, mode) {
     try {
       if (mode === 'page') {
@@ -192,28 +232,49 @@
     );
   }
 
+  function clearCache(productId) {
+    try {
+      sessionStorage.removeItem(storageKey(productId));
+    } catch (e) {
+      /* private mode */
+    }
+  }
+
+  /**
+   * URL is the sole PDP open-mode signal (no parallel state).
+   * Present eko_customization_id → RESUME label/path; absent → START_NEW.
+   */
+  function urlCustomizationId() {
+    try {
+      return new URLSearchParams(window.location.search).get('eko_customization_id') || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /**
+   * PDP primary button reflects URL context only:
+   * - no eko_customization_id → "Personalizar" (START_NEW)
+   * - with eko_customization_id → "Editar Personalização" (RESUME)
+   * Cart/Order still use [data-eko-edit-customization] separately.
+   */
   function applyButtonState(productId, state) {
     var root = findPdp(productId);
     if (!root) return;
     var btn = qs('[data-eko-personalize]', root) || qs('[data-eko-personalize]');
     if (!btn) return;
-    var lifecycle = state && state.lifecycleStatus;
-    // After cart_attached/ordered, PDP "Personalizar" must start a NEW customization
-    // (Maria vs João). Edit of an existing line is only via cart/order edit buttons.
-    var lockedToCart = lifecycle === 'cart_attached' || lifecycle === 'ordered';
-    if (state && (state.customizationId || state.sessionId) && !lockedToCart) {
-      var id = state.customizationId || state.sessionId;
-      btn.setAttribute('data-customization-id', id);
-      btn.setAttribute('data-session-id', state.sessionId || id);
+    void state;
+    var cid = urlCustomizationId();
+    if (cid) {
       btn.textContent = i18n('edit', 'Editar Personalização');
-    } else {
-      btn.removeAttribute('data-customization-id');
-      btn.removeAttribute('data-session-id');
-      btn.textContent = i18n(
-        'personalize',
-        (cfg.config && cfg.config.buttonLabel) || 'Personalizar'
-      );
+      return;
     }
+    btn.removeAttribute('data-customization-id');
+    btn.removeAttribute('data-session-id');
+    btn.textContent = i18n(
+      'personalize',
+      (cfg.config && cfg.config.buttonLabel) || 'Personalizar'
+    );
   }
 
   function stateFromCustomization(c) {
@@ -251,9 +312,13 @@
     var thumb = '';
     if (isRasterPreview(preview)) {
       thumb =
+        '<button type="button" class="eko-ps-pdp-status__zoom-btn" data-eko-preview-zoom aria-label="' +
+        escapeHtml(i18n('previewZoom', 'Ampliar preview')) +
+        '">' +
         '<img class="eko-ps-pdp-status__thumb" src="' +
         String(preview.data).replace(/"/g, '&quot;') +
-        '" alt="preview.png" />';
+        '" alt="preview.png" />' +
+        '</button>';
     }
 
     panel.hidden = false;
@@ -336,27 +401,28 @@
   }
 
   /**
-   * Resolve Customization for reopen:
-   * 1) hint from button / cache (fast path hint only)
-   * 2) product-context (cart + repository)
-   * 3) dedicated REST by id / product
+   * Resolve context for editor open (ADR-0005):
+   * - product + persistence always from product-context
+   * - customization only when hint is set (RESUME via by_id / GET by id)
+   * - never for_product / never invent identity for START_NEW
+   * PDP status UX uses fetchProductCustomization separately (hydratePdp).
    */
   async function resolveCustomization(productId, hintId) {
     var payload = await fetchContext(productId, hintId || '');
-    if (payload.customization && payload.customization.customizationId) {
-      return { context: payload.product, persistence: payload.persistence, customization: payload.customization };
-    }
+    var customization = null;
     if (hintId) {
-      var byId = await fetchCustomizationById(hintId);
-      if (byId) {
-        return { context: payload.product, persistence: payload.persistence, customization: byId };
+      if (
+        payload.customization &&
+        payload.customization.customizationId &&
+        (String(payload.customization.customizationId) === String(hintId) ||
+          String(payload.customization.sessionId || '') === String(hintId))
+      ) {
+        customization = payload.customization;
+      } else {
+        customization = await fetchCustomizationById(hintId);
       }
     }
-    var byProduct = await fetchProductCustomization(productId);
-    if (byProduct) {
-      return { context: payload.product, persistence: payload.persistence, customization: byProduct };
-    }
-    return { context: payload.product, persistence: payload.persistence, customization: null };
+    return { context: payload.product, persistence: payload.persistence, customization: customization };
   }
 
   async function addToCart(cart) {
@@ -403,6 +469,28 @@
     };
   }
 
+  /**
+   * Reflect resume identity in the PDP URL (representation only — not source of truth).
+   * Present → RESUME page; absent → clean PDP for START_NEW.
+   */
+  function syncEkoCustomizationIdUrl(customizationId) {
+    try {
+      var u = new URL(window.location.href);
+      var current = u.searchParams.get('eko_customization_id') || '';
+      if (customizationId) {
+        if (current === String(customizationId)) return;
+        u.searchParams.set('eko_customization_id', String(customizationId));
+      } else {
+        if (!current) return;
+        u.searchParams.delete('eko_customization_id');
+      }
+      var qs = u.searchParams.toString();
+      history.replaceState({}, '', u.pathname + (qs ? '?' + qs : '') + u.hash);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
   async function openEditorForProduct(productId, hintCustomizationId) {
     var hint = hintCustomizationId || '';
     var resolved = await resolveCustomization(productId, hint);
@@ -426,6 +514,8 @@
       if (!matched) {
         throw new Error('customization not found');
       }
+      syncEkoCustomizationIdUrl(hint);
+      applyButtonState(productId, null);
     }
     var url = buildEditorUrl(context, customization, resolved.persistence || null);
     var mode = config.embedMode || 'modal';
@@ -438,6 +528,9 @@
           });
           unlisten();
           closeShell();
+          // PDP must not keep resume identity after cart attach (Maria + João).
+          clearCache(productId);
+          syncEkoCustomizationIdUrl('');
           var state = {
             sessionId: cart.sessionId,
             customizationId: cart.customizationId || cart.sessionId,
@@ -448,6 +541,7 @@
             masterId: cart.masterId || null,
             source: 'cache',
           };
+          // Status UX only — applyButtonState never binds resume ids on PDP.
           saveCache(productId, state);
           renderPdpStatus(productId, state);
         })
@@ -468,18 +562,31 @@
 
   async function startPersonalization(btn) {
     var productId = btn.getAttribute('data-product-id') || cfg.productId;
-    // Explicit button attrs only (continue editing). Never resume from sessionStorage cache alone.
-    var hint =
-      btn.getAttribute('data-customization-id') || btn.getAttribute('data-session-id') || '';
+    var cid = urlCustomizationId();
+    // URL present → same RESUME path as cart Edit (openEditorForProduct with id).
+    if (cid) {
+      try {
+        await openEditorForProduct(productId, cid);
+      } catch (err) {
+        console.error(err);
+        window.alert(i18n('error', 'Error'));
+      }
+      return;
+    }
+    // No URL param → START_NEW (clean PDP / Maria after João).
+    syncEkoCustomizationIdUrl('');
+    clearCache(productId);
+    renderPdpStatus(productId, null);
+    applyButtonState(productId, null);
     try {
-      await openEditorForProduct(productId, hint);
+      await openEditorForProduct(productId, '');
     } catch (err) {
       console.error(err);
       window.alert(i18n('error', 'Error'));
     }
   }
 
-  /** Cart / checkout "Editar" — uses data-customization-id from line item (official). */
+  /** Cart / checkout "Editar" — redirect to PDP, then RESUME(customizationId) there. */
   async function startFromCartEdit(btn) {
     var productId = btn.getAttribute('data-product-id') || '';
     var customizationId = btn.getAttribute('data-customization-id') || btn.getAttribute('data-session-id') || '';
@@ -491,6 +598,27 @@
       window.alert(i18n('error', 'Error'));
       return;
     }
+    // Never open the editor on cart/checkout — product page is the visual host.
+    var onPdp = Boolean(
+      document.querySelector('[data-eko-pdp][data-product-id="' + productId + '"]') ||
+        (cfg.productId && String(cfg.productId) === String(productId) && document.querySelector('[data-eko-pdp]'))
+    );
+    if (!onPdp) {
+      var productUrl = btn.getAttribute('data-product-url') || '';
+      if (!productUrl) {
+        window.alert(i18n('error', 'Error'));
+        return;
+      }
+      try {
+        var dest = new URL(productUrl, window.location.origin);
+        dest.searchParams.set('eko_customization_id', customizationId);
+        window.location.assign(dest.toString());
+      } catch (err) {
+        console.error(err);
+        window.alert(i18n('error', 'Error'));
+      }
+      return;
+    }
     try {
       await openEditorForProduct(productId, customizationId);
     } catch (err) {
@@ -499,21 +627,56 @@
     }
   }
 
+  /** After cart Edit redirect: open RESUME on PDP from ?eko_customization_id= (keep param in URL). */
+  function maybeAutoOpenResumeFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var cid = params.get('eko_customization_id') || '';
+    if (!cid) return;
+    var productId =
+      cfg.productId ||
+      (document.querySelector('[data-eko-pdp]') &&
+        document.querySelector('[data-eko-pdp]').getAttribute('data-product-id')) ||
+      '';
+    if (!productId) return;
+    openEditorForProduct(productId, cid).catch(function (err) {
+      console.error(err);
+      window.alert(i18n('error', 'Error'));
+    });
+  }
+
+  /**
+   * PDP status/preview UI follows URL only:
+   * - ?eko_customization_id=X → preview of that Customization (GET by id)
+   * - no param → empty START_NEW UI (never inherit product/cache preview)
+   */
   async function hydratePdp() {
+    var urlCid = new URLSearchParams(window.location.search).get('eko_customization_id') || '';
     var nodes = document.querySelectorAll('[data-eko-pdp]');
     var tasks = [];
+
+    function clearPdpUi(productId) {
+      clearCache(productId);
+      renderPdpStatus(productId, null);
+    }
+
     nodes.forEach(function (node) {
       var productId = node.getAttribute('data-product-id') || cfg.productId;
       if (!productId) return;
-      // Paint cache immediately for UX, then reconcile with official Customization.
-      var cache = loadCache(productId);
-      if (cache) renderPdpStatus(productId, cache);
+
+      if (!urlCid) {
+        clearPdpUi(productId);
+        return;
+      }
+
       tasks.push(
-        fetchProductCustomization(productId)
+        fetchCustomizationById(urlCid)
           .then(function (c) {
             if (!c) {
-              // Keep cache UI if remote empty (first visit); button stays Personalizar if no cache.
-              if (!cache) applyButtonState(productId, null);
+              clearPdpUi(productId);
+              return;
+            }
+            if (c.productId && String(c.productId) !== String(productId)) {
+              clearPdpUi(productId);
               return;
             }
             var state = stateFromCustomization(c);
@@ -521,27 +684,40 @@
             renderPdpStatus(productId, state);
           })
           .catch(function () {
-            /* keep cache */
+            clearPdpUi(productId);
           })
       );
     });
+
     if (!nodes.length && cfg.productId) {
-      var cached = loadCache(cfg.productId);
-      if (cached) applyButtonState(cfg.productId, cached);
-      tasks.push(
-        fetchProductCustomization(cfg.productId).then(function (c) {
-          if (c) {
+      if (!urlCid) {
+        clearPdpUi(cfg.productId);
+      } else {
+        tasks.push(
+          fetchCustomizationById(urlCid).then(function (c) {
+            if (!c) {
+              clearPdpUi(cfg.productId);
+              return;
+            }
             var state = stateFromCustomization(c);
             saveCache(cfg.productId, state);
-            applyButtonState(cfg.productId, state);
-          }
-        })
-      );
+            renderPdpStatus(cfg.productId, state);
+          })
+        );
+      }
     }
+
     await Promise.all(tasks);
   }
 
   document.addEventListener('click', function (event) {
+    var zoomBtn = event.target.closest('[data-eko-preview-zoom]');
+    if (zoomBtn) {
+      event.preventDefault();
+      var img = qs('img', zoomBtn) || (zoomBtn.tagName === 'IMG' ? zoomBtn : null);
+      openPreviewZoom(img && img.getAttribute('src'));
+      return;
+    }
     var editCart = event.target.closest('[data-eko-edit-customization]');
     if (editCart) {
       event.preventDefault();
@@ -555,9 +731,13 @@
   });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
-      void hydratePdp();
+      void hydratePdp().then(function () {
+        maybeAutoOpenResumeFromUrl();
+      });
     });
   } else {
-    void hydratePdp();
+    void hydratePdp().then(function () {
+      maybeAutoOpenResumeFromUrl();
+    });
   }
 })();

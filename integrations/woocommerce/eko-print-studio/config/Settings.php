@@ -32,6 +32,8 @@ final class Settings {
 			'timeout_ms'       => 30000,
 			'autosave_ms'      => 15000,
 			'preview_enabled'  => true,
+			/** Max edge (px) for PDP enlarged preview lightbox display only — does not change raster generation. */
+			'preview_zoom_max_px' => 1536,
 			'environment'      => 'production', // development | production
 			'target_origin'    => '*',
 			'button_label'     => 'Personalizar',
@@ -68,6 +70,8 @@ final class Settings {
 		$out['timeout_ms'] = max(1000, (int) ($input['timeout_ms'] ?? 30000));
 		$out['autosave_ms'] = max(0, (int) ($input['autosave_ms'] ?? 15000));
 		$out['preview_enabled'] = !empty($input['preview_enabled']);
+		$zoom = (int) ($input['preview_zoom_max_px'] ?? 1536);
+		$out['preview_zoom_max_px'] = in_array($zoom, [1024, 1536, 2048, 3072], true) ? $zoom : 1536;
 		$env = (string) ($input['environment'] ?? 'production');
 		$out['environment'] = in_array($env, ['development', 'production'], true) ? $env : 'production';
 		$out['target_origin'] = sanitize_text_field((string) ($input['target_origin'] ?? '*'));
@@ -97,6 +101,7 @@ final class Settings {
 			'timeoutMs'      => (int) $all['timeout_ms'],
 			'autosaveMs'     => (int) $all['autosave_ms'],
 			'previewEnabled' => (bool) $all['preview_enabled'],
+			'previewZoomMaxPx' => (int) ($all['preview_zoom_max_px'] ?? 1536),
 			'environment'    => (string) $all['environment'],
 			'targetOrigin'   => (string) $all['target_origin'],
 			'buttonLabel'    => (string) $all['button_label'],
