@@ -24,6 +24,7 @@ spl_autoload_register(static function (string $class): void {
 		'Services'  => 'services',
 		'Config'    => 'config',
 		'Adapters'  => 'adapters',
+		'Storage'   => 'storage',
 	];
 
 	$parts = explode(DIRECTORY_SEPARATOR, $relative_path, 2);

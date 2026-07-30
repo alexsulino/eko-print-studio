@@ -18,6 +18,10 @@ const suites = [
   'tests/customization/CustomizationLifecycle.test.ts',
   'tests/commerce/WooCommercePlugin.test.ts',
   'tests/commerce/CommerceProvider.test.ts',
+  'tests/storage/FilesystemDriver.test.ts',
+  'tests/storage/FilesystemDriver.behavior.test.ts',
+  'tests/storage/FilesystemDriver.hardening.test.ts',
+  'tests/storage/FilesystemDriver.activation.test.ts',
 ]
 
 console.log('\n▶ Running Architecture Fitness + Contract suites…\n')

@@ -234,6 +234,82 @@ describe('Architecture Fitness Functions', () => {
     }
   })
 
+  it('FITNESS 13: Storage Boundary — object blobs only via StorageManager / storage/', async () => {
+    const phpFiles = await collectFiles(pluginRoot, (n) => n.endsWith('.php'))
+    const sep = path.sep
+
+    function underStorage(file: string): boolean {
+      return file.includes(`${sep}storage${sep}`)
+    }
+    function isJsonMetaHelper(file: string): boolean {
+      return file.endsWith(`${sep}JsonMetaPersistence.php`)
+    }
+    function isOrderPersistence(file: string): boolean {
+      return file.endsWith(`${sep}OrderPersistence.php`)
+    }
+
+    for (const file of phpFiles) {
+      const src = await readFile(file, 'utf8')
+      const r = rel(file)
+
+      if (/new\s+JsonMetaPersistence\s*\(/.test(src)) {
+        fail('FITNESS-13', r, 'new JsonMetaPersistence() — use static helpers via Storage drivers only')
+      }
+
+      // persist_* is the object-store write path — storage layer only (+ helper itself).
+      if (!underStorage(file) && !isJsonMetaHelper(file)) {
+        if (/JsonMetaPersistence::persist_post_meta/.test(src)) {
+          fail('FITNESS-13', r, 'JsonMetaPersistence::persist_* outside storage/')
+        }
+      }
+
+      // Domain must not touch session object blobs directly.
+      if (!underStorage(file) && !isJsonMetaHelper(file)) {
+        if (/get_post_meta\s*\([^;]*_eko_session_record/.test(src)) {
+          fail('FITNESS-13', r, 'get_post_meta(_eko_session_record) outside storage/')
+        }
+        if (/get_post_meta\s*\([^;]*_eko_session_document/.test(src)) {
+          fail('FITNESS-13', r, 'get_post_meta(_eko_session_document) outside storage/')
+        }
+        if (/update_post_meta\s*\([^;]*_eko_session_record/.test(src)) {
+          fail('FITNESS-13', r, 'update_post_meta(_eko_session_record) outside storage/')
+        }
+        if (/update_post_meta\s*\([^;]*_eko_session_document/.test(src)) {
+          fail('FITNESS-13', r, 'update_post_meta(_eko_session_document) outside storage/')
+        }
+        if (/delete_post_meta\s*\([^;]*_eko_session_record/.test(src)) {
+          fail('FITNESS-13', r, 'delete_post_meta(_eko_session_record) outside storage/')
+        }
+        if (/delete_post_meta\s*\([^;]*_eko_session_document/.test(src)) {
+          fail('FITNESS-13', r, 'delete_post_meta(_eko_session_document) outside storage/')
+        }
+        if (/(set|get|delete)_transient\s*\(\s*[^)]*eko_ps_doc_/.test(src)) {
+          fail('FITNESS-13', r, 'eko_ps_doc_* transient access outside storage/')
+        }
+      }
+
+      // JsonMetaPersistence import/use in domain: allow OrderPersistence (encode_for_metadata only)
+      // and storage/. SessionRepository must not call the class.
+      if (
+        !underStorage(file) &&
+        !isJsonMetaHelper(file) &&
+        !isOrderPersistence(file) &&
+        /JsonMetaPersistence::/.test(src)
+      ) {
+        fail('FITNESS-13', r, 'JsonMetaPersistence:: call outside storage/ or OrderPersistence encode path')
+      }
+    }
+
+    // StorageManager must remain WP-agnostic.
+    const manager = await readFile(path.join(pluginRoot, 'storage/StorageManager.php'), 'utf8')
+    if (/get_post_meta|update_post_meta|set_transient|wp_upload_dir/.test(manager)) {
+      fail('FITNESS-13', 'storage/StorageManager.php', 'StorageManager must not call WP persistence APIs')
+    }
+
+    const boundaryFindings = findings.filter((f) => f.fitness === 'FITNESS-13')
+    expect(boundaryFindings).toEqual([])
+  })
+
   it('FITNESS 9: emit architecture fitness report', async () => {
     const preserved = findings.length === 0
     const report = {
@@ -289,6 +365,7 @@ describe('Architecture Fitness Functions', () => {
       'docs/architecture/ADR-0003-known-limitations.md',
       'docs/architecture/ADR-0004-official-commerce-flow.md',
       'docs/architecture/ADR-0005-start-new-vs-resume.md',
+      'docs/architecture/ADR-0006-object-storage-v2.md',
       'docs/architecture/RELEASE_POLICY.md',
       'docs/architecture/QUALITY_PIPELINE.md',
       'docs/architecture/GOVERNANCE.md',

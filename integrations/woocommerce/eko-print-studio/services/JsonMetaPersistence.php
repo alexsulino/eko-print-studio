@@ -7,11 +7,19 @@ namespace EkoPrintStudio\Services;
  * Official WordPress JSON meta persistence helper.
  *
  * ADR: docs/architecture/ADR-0002-wordpress-json-persistence.md
+ * Storage boundary: docs/architecture/ADR-0006-object-storage-v2.md (§ Storage Boundary Rule)
  *
  * WordPress `update_metadata()` always runs `wp_unslash()` on values before
  * storage. Raw `wp_json_encode()` output therefore loses JSON escapes and
  * becomes undecodable. Every JSON meta write in this plugin MUST go through
  * this class — never call `update_post_meta($id, $key, $json)` directly.
+ *
+ * Call-site rules (Phase 1.1):
+ * - `persist_post_meta` / `persist_post_meta_string` — **only** from `storage/`
+ *   drivers (via StorageManager). Domain code must not call these.
+ * - `encode` / `encode_for_metadata` / `prepare_for_metadata` — allowed for
+ *   Woo order-item metadata APIs (e.g. OrderPersistence) until a later phase
+ *   folds commerce payloads into Storage.
  */
 final class JsonMetaPersistence {
 	/**

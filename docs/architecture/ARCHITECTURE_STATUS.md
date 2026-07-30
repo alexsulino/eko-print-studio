@@ -1,8 +1,9 @@
 # Architecture Status — Executive Summary
 
-**Date:** 2026-07-16  
+**Date:** 2026-07-30  
 **Stability:** [Nível 4 — Arquiteturalmente blindado](./STABILITY.md) (governance shield; see ADR-0003 for accepted residual risks)  
-**Verify:** `npm run architecture:verify` → Architecture Score 100%
+**Verify:** `npm run architecture:verify` → Architecture Score 100%  
+**Storage v2:** [ADR-0006](./ADR-0006-object-storage-v2.md) **Completed (frozen)** — runtime InlineDatabaseDriver; FilesystemDriver dormant; [checkpoint](../checkpoints/2026-07-30-storage-v2-completed.md)
 
 ---
 

@@ -3,7 +3,7 @@
  * @see docs/architecture/invariants.md
  */
 import { describe, expect, it } from 'vitest'
-import { readFile } from 'node:fs/promises'
+import { readFile, access } from 'node:fs/promises'
 import path from 'node:path'
 import {
   CUSTOMIZATION_TRANSITIONS,
@@ -135,7 +135,10 @@ describe('Architectural Invariants (docs/architecture/invariants.md)', () => {
   it('INV-6: upsert verification and Composite do not treat Local-only as commercial success', async () => {
     const repo = await readFile(path.join(pluginRoot, 'services/SessionRepository.php'), 'utf8')
     expect(repo.includes('persist verification failed')).toBe(true)
-    expect(repo.includes('JsonMetaPersistence')).toBe(true)
+    expect(repo.includes('StorageManager')).toBe(true)
+
+    const inline = await readFile(path.join(pluginRoot, 'storage/InlineDatabaseDriver.php'), 'utf8')
+    expect(inline.includes('JsonMetaPersistence')).toBe(true)
 
     const composite = await read('src/providers/CompositePersistenceProvider.ts')
     expect(composite.includes('LOCAL_ONLY') || composite.includes('rethrows') || composite.includes('throw err')).toBe(
@@ -143,6 +146,97 @@ describe('Architectural Invariants (docs/architecture/invariants.md)', () => {
     )
     // Must rethrow after local mirror on primary failure
     expect(composite.includes('throw err') || composite.includes('throw error')).toBe(true)
+  })
+
+  it('ADR-0006 Phase 1–2: default remains InlineDatabaseDriver; FilesystemDriver is opt-in', async () => {
+    const manager = await readFile(path.join(pluginRoot, 'storage/StorageManager.php'), 'utf8')
+    expect(manager.includes('StorageDriver')).toBe(true)
+    expect(manager.includes('wp_upload_dir') || manager.includes('update_post_meta')).toBe(false)
+
+    const driverIface = await readFile(path.join(pluginRoot, 'storage/StorageDriver.php'), 'utf8')
+    expect(driverIface.includes('function create')).toBe(true)
+    expect(driverIface.includes('function read')).toBe(true)
+    expect(driverIface.includes('function update')).toBe(true)
+    expect(driverIface.includes('function delete')).toBe(true)
+    expect(driverIface.includes('function exists')).toBe(true)
+    expect(driverIface.includes('function resolve')).toBe(true)
+
+    const config = await readFile(path.join(pluginRoot, 'storage/StorageConfig.php'), 'utf8')
+    expect(config.includes("DRIVER_INLINE = 'inline'")).toBe(true)
+    expect(config.includes("DRIVER_FILESYSTEM = 'filesystem'")).toBe(true)
+
+    const factory = await readFile(path.join(pluginRoot, 'storage/StorageDriverFactory.php'), 'utf8')
+    expect(factory.includes('InlineDatabaseDriver')).toBe(true)
+    expect(factory.includes('new FilesystemDriver')).toBe(true)
+    // Default path still constructs inline first
+    const createBody = factory.slice(factory.indexOf('function create'))
+    expect(createBody.indexOf('InlineDatabaseDriver')).toBeLessThan(createBody.indexOf('FilesystemDriver'))
+
+    await access(path.join(pluginRoot, 'storage/FilesystemDriver.php'))
+
+    const repo = await readFile(path.join(pluginRoot, 'services/SessionRepository.php'), 'utf8')
+    expect(repo.includes('StorageManager')).toBe(true)
+    expect(repo.includes('InlineDatabaseDriver')).toBe(true)
+    expect(repo.includes('blob_storage')).toBe(true)
+    expect(repo.includes('StorageManager::instance()')).toBe(false)
+    expect(/new\s+FilesystemDriver\b/.test(repo)).toBe(false)
+  })
+
+  it('ADR-0006 Phase 1.2: storage contracts exist and domain depends on StorageManager only', async () => {
+    const contracts = [
+      'StorageObject.php',
+      'StorageObjectType.php',
+      'StorageResult.php',
+      'StorageResultStatus.php',
+      'StorageException.php',
+      'StorageNotFoundException.php',
+      'StorageAccessDeniedException.php',
+      'StorageConflictException.php',
+      'StorageWriteException.php',
+      'StorageLifecycle.php',
+      'StorageObjectKey.php',
+    ]
+    for (const name of contracts) {
+      const src = await readFile(path.join(pluginRoot, 'storage', name), 'utf8')
+      expect(src.length).toBeGreaterThan(50)
+    }
+
+    const manager = await readFile(path.join(pluginRoot, 'storage/StorageManager.php'), 'utf8')
+    expect(manager.includes('function try_read')).toBe(true)
+    expect(manager.includes('function try_create')).toBe(true)
+    expect(manager.includes('function try_update')).toBe(true)
+    expect(manager.includes('function try_delete')).toBe(true)
+    expect(manager.includes('StorageResult')).toBe(true)
+
+    const obj = await readFile(path.join(pluginRoot, 'storage/StorageObject.php'), 'utf8')
+    expect(obj.includes('object_key')).toBe(true)
+    expect(obj.includes('with_metadata')).toBe(true)
+    // with_metadata must keep the same object_key field assignment from $this->object_key
+    expect(obj.includes('$this->object_key')).toBe(true)
+
+    const keyGuard = await readFile(path.join(pluginRoot, 'storage/StorageObjectKey.php'), 'utf8')
+    expect(keyGuard.includes('assert_relative')).toBe(true)
+    expect(keyGuard.includes('absolute')).toBe(true)
+
+    const inline = await readFile(path.join(pluginRoot, 'storage/InlineDatabaseDriver.php'), 'utf8')
+    expect(inline.includes('StorageWriteException')).toBe(true)
+    expect(inline.includes('new \\RuntimeException')).toBe(false)
+
+    const servicesDir = path.join(pluginRoot, 'services')
+    const { readdir } = await import('node:fs/promises')
+    const serviceFiles = await readdir(servicesDir)
+    for (const name of serviceFiles) {
+      if (!name.endsWith('.php')) continue
+      const src = await readFile(path.join(servicesDir, name), 'utf8')
+      // SessionRepository may construct InlineDatabaseDriver (commerce pin).
+      if (name !== 'SessionRepository.php') {
+        expect(/new\s+InlineDatabaseDriver\b|InlineDatabaseDriver::/.test(src)).toBe(false)
+      }
+      expect(/new\s+FilesystemDriver\b|FilesystemDriver::/.test(src)).toBe(false)
+    }
+
+    const repo = await readFile(path.join(pluginRoot, 'services/SessionRepository.php'), 'utf8')
+    expect(repo.includes('StorageManager')).toBe(true)
   })
 
   it('INV-7: cart/order preview comes from personalization payload', async () => {

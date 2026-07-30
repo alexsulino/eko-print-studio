@@ -3,15 +3,40 @@ declare(strict_types=1);
 
 namespace EkoPrintStudio\Services;
 
+use EkoPrintStudio\Storage\InlineDatabaseDriver;
+use EkoPrintStudio\Storage\StorageKeys;
+use EkoPrintStudio\Storage\StorageManager;
+
 /**
  * Server-side personalization session store (custom post type).
  *
  * Identity contract (v1):
  *   record.id === customizationId === _eko_session_id === _eko_customization_id
  * Resume / product-context / GET /sessions/{id} all resolve the same canonical id.
+ *
+ * Session JSON blobs (record + document) go through StorageManager → InlineDatabaseDriver
+ * (ADR-0006 Phase 1). Format and medium unchanged — still WP meta via JsonMetaPersistence.
  */
 final class SessionRepository {
 	public const POST_TYPE = 'eko_ps_session';
+
+	/**
+	 * Commerce blob port — always InlineDatabaseDriver (WP meta / transients).
+	 *
+	 * FilesystemDriver may be activated for isolated validation via
+	 * StorageDriverFactory / LocalFilesystemAdapter; it must NOT serve
+	 * SessionRepository until dual-read exists (ADR-0006 §28).
+	 */
+	private static ?StorageManager $blob_storage = null;
+
+	private static function blob_storage(): StorageManager {
+		return self::$blob_storage ??= new StorageManager(new InlineDatabaseDriver());
+	}
+
+	/** @internal tests */
+	public static function reset_blob_storage_for_tests(): void {
+		self::$blob_storage = null;
+	}
 
 	public static function register_post_type(): void {
 		register_post_type(self::POST_TYPE, [
@@ -57,12 +82,13 @@ final class SessionRepository {
 		if ($post_id <= 0) {
 			return null;
 		}
-		$record_raw = (string) get_post_meta($post_id, '_eko_session_record', true);
-		$document_json = (string) get_post_meta($post_id, '_eko_session_document', true);
-		$record = json_decode($record_raw, true);
+		$storage = self::blob_storage();
+		$record = $storage->read(StorageKeys::session_record($post_id));
 		if (!is_array($record)) {
 			return null;
 		}
+		$document_json = $storage->read(StorageKeys::session_document($post_id));
+		$document_json = is_string($document_json) ? $document_json : '';
 
 		$session_meta = sanitize_text_field((string) get_post_meta($post_id, '_eko_session_id', true));
 		$custom_meta = sanitize_text_field((string) get_post_meta($post_id, '_eko_customization_id', true));
@@ -136,9 +162,8 @@ final class SessionRepository {
 			update_post_meta((int) $post_id, '_eko_lifecycle', sanitize_text_field((string) $record['lifecycle']));
 		}
 		if ($document_json !== null) {
-			JsonMetaPersistence::persist_post_meta_string(
-				(int) $post_id,
-				'_eko_session_document',
+			self::blob_storage()->update(
+				StorageKeys::session_document((int) $post_id),
 				$document_json
 			);
 			$document_id = sanitize_text_field((string) ($record['documentId'] ?? ''));
@@ -221,15 +246,16 @@ final class SessionRepository {
 
 	public static function save_document(string $document_id, string $document_json): string {
 		$document_id = sanitize_text_field($document_id);
-		$key = 'eko_ps_doc_' . md5($document_id);
-		set_transient($key, $document_json, 7 * DAY_IN_SECONDS);
+		self::blob_storage()->update(
+			StorageKeys::document_transient($document_id),
+			$document_json
+		);
 		return $document_json;
 	}
 
 	public static function get_document(string $document_id): ?string {
 		$document_id = sanitize_text_field($document_id);
-		$key = 'eko_ps_doc_' . md5($document_id);
-		$hit = get_transient($key);
+		$hit = self::blob_storage()->read(StorageKeys::document_transient($document_id));
 		return is_string($hit) && $hit !== '' ? $hit : null;
 	}
 
@@ -270,7 +296,8 @@ final class SessionRepository {
 	/**
 	 * Atomic identity write — always keeps metas + JSON + title aligned.
 	 *
-	 * JSON record meta MUST go through {@see JsonMetaPersistence} (ADR-0002).
+	 * JSON record meta goes through StorageManager → InlineDatabaseDriver →
+	 * JsonMetaPersistence (ADR-0002 + ADR-0006 Phase 1).
 	 *
 	 * @param array<string,mixed> $record
 	 * @throws \RuntimeException When JSON persistence invariants fail.
@@ -282,7 +309,7 @@ final class SessionRepository {
 		update_post_meta($post_id, '_eko_session_id', $canonical_id);
 		update_post_meta($post_id, '_eko_customization_id', $canonical_id);
 
-		JsonMetaPersistence::persist_post_meta($post_id, '_eko_session_record', $record);
+		self::blob_storage()->update(StorageKeys::session_record($post_id), $record);
 
 		wp_update_post([
 			'ID'         => $post_id,

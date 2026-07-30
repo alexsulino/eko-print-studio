@@ -34,6 +34,7 @@ Editor → Save → Woo Persistence → CPT → Cart → Resume → Re-edit → 
 | REST contracts | CONTRACTS, fingerprint | — | G10 | Fitness 5 | 5 | `/1` schemas | HR-12 | PayloadValidator, Routes | New version only |
 | Releases / pipeline | RELEASE, QUALITY | — | INV-10 | CI architecture | 10/12 | — | — | Release owner | Add scripts via SEGURO PR |
 | Lessons / status | LESSONS, ARCH_STATUS | — | — | Fitness 12 docs | 12 | — | LL↔HR | Architecture | Living docs |
+| Object Storage v2 | ADR-0006 | **0006** | — | ArchInv + FITNESS-13 + FS suites | FITNESS-13 | — | — | Architecture | **Completed / frozen** — runtime Inline; FS dormant |
 
 “—” = covered by linked artifact; not a gap requiring code change.
 

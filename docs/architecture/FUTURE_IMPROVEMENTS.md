@@ -21,8 +21,14 @@ Safe items that do not change contracts, UX, or payloads:
 | Extend CI workflow to ideal pipeline | After scripts exist |
 | Dead export cleanup when unused | Verify with grep + tests |
 | Expand fitness / HR coverage for new LL entries | Docs+tests only |
+| Storage Boundary Rule (FITNESS-13) | **Done** — ADR-0006 §26; protect StorageManager entry |
+| Storage contract hardening (Phase 1.2) | **Done** — StorageObject/Result/exceptions; ADR-0006 §27 |
+| FilesystemDriver (Phase 2) | **Done** — opt-in only; default inline unchanged |
+| FilesystemDriver hardening (Phase 2.1) | **Done** — integrity, health_check, write TX, safe errors |
+| Controlled FS activation (dev harness) | **Done** — commerce pinned inline; report in tests/storage/.fs-dev-activation-report.json |
+| **Storage v2 project closure** | **Done / Frozen** — [checkpoint](../checkpoints/2026-07-30-storage-v2-completed.md); no further evolution this release |
 
-**Done (do not re-do as “improvements”):** TEMP removal (INV-11), PDP `escapeHtml` (INV-13), CONTRACTS / RISK / HR pack, RELEASE/QUALITY/GOVERNANCE/LESSONS/STATUS docs.
+**Done (do not re-do as “improvements”):** TEMP removal (INV-11), PDP `escapeHtml` (INV-13), CONTRACTS / RISK / HR pack, RELEASE/QUALITY/GOVERNANCE/LESSONS/STATUS docs. **Storage v2** (ADR-0006 Completed).
 
 ---
 
@@ -38,6 +44,22 @@ Safe items that do not change contracts, UX, or payloads:
 | Unify document store (CPT vs transient) | Document location | L3 |
 | Gate/cancel autosave after finalize | Race | L6 |
 | Sequence Save until `commerceMode=true` | Early Save race | L5 |
+
+---
+
+## Storage v2 — deferred (future version only — not current work)
+
+O Storage v2 encontra-se arquiteturalmente concluído e congelado. Novas alterações somente deverão ocorrer mediante necessidade real de produto ou uma futura versão de migração.
+
+| Item | Notes |
+|------|--------|
+| Dual-read / dual-write / migration | Future product version + ADR |
+| Fold OrderPersistence into StorageManager | Future version |
+| Storage GC auto-delete policy | Future version |
+| Preview/document as object URL in cart/order | May need contract `/2` |
+| Cloud / S3 / Azure / MinIO / new drivers | Possibilities only |
+
+**Do not start** Dual Read, Shadow Mode, GC, or cloud drivers in the current product focus.
 
 ---
 

@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-07-30T16:07:16.839Z",
+  "mode": "controlled-dev-activation",
+  "filesystemRoot": "[temp]",
+  "driverActivated": "filesystem (isolated StorageManager — not SessionRepository)",
+  "commerceDriver": "inline (SessionRepository pin)",
+  "rollback": "remove eko_ps_storage_driver filter / use InlineDatabaseDriver — commerce data never left WP meta",
+  "adrLayout": true,
+  "checks": [
+    {
+      "name": "adr_layout_created",
+      "ok": true,
+      "detail": "tenants/tenant_000001/customers/customer_a3f91c02/customizations/cust_9c8e18d1 + tenants/tenant_000001/customers/customer_a3f91c02/templates/tpl_f82ab913"
+    },
+    {
+      "name": "manifest_created",
+      "ok": true
+    },
+    {
+      "name": "preview_artifact_written",
+      "ok": true
+    },
+    {
+      "name": "delete_customization_isolated",
+      "ok": true
+    },
+    {
+      "name": "template_retained_after_cust_delete",
+      "ok": true
+    },
+    {
+      "name": "delete_template_isolated",
+      "ok": true
+    },
+    {
+      "name": "commerce_pinned_inline",
+      "ok": true
+    },
+    {
+      "name": "rollback_available",
+      "ok": true,
+      "detail": "filter → inline; commerce never left meta"
+    },
+    {
+      "name": "start_new_resume_contracts_intact",
+      "ok": true
+    },
+    {
+      "name": "official_commerce_flow_intact",
+      "ok": true
+    }
+  ],
+  "directoryTree": [
+    "tenants/",
+    "tenants/tenant_000001/",
+    "tenants/tenant_000001/customers/",
+    "tenants/tenant_000001/customers/customer_a3f91c02/",
+    "tenants/tenant_000001/customers/customer_a3f91c02/customizations/",
+    "tenants/tenant_000001/customers/customer_a3f91c02/templates/"
+  ],
+  "comparison": {
+    "inline": {
+      "medium": "WP post meta + transients",
+      "keys": "inline/post/{id}/meta/_eko_session_*",
+      "serves": "START_NEW / RESUME / Save / Finalize / Cart / Order"
+    },
+    "filesystem": {
+      "medium": "uploads/eko-print-studio (or temp in this validation)",
+      "keys": "tenants/.../customers/.../templates|customizations/...",
+      "serves": "isolated driver validation only (until dual-read)"
+    }
+  },
+  "risks": [
+    "Flipping StorageManager::instance() to filesystem without dual-read would break RESUME for existing meta sessions",
+    "SessionRepository StorageKeys (inline/post/…) are not PathLayout ADR keys — commerce must stay on Inline until remapped",
+    "Update rollback does not restore previous bytes (documented Phase 2.1 limitation)"
+  ],
+  "productionReadiness": "NOT READY — validate driver yes; wire commerce only after dual-read (ADR-0006 Phase 3–4 / §28 checklist)",
+  "architectureVerifyRequired": true
+}

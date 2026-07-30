@@ -72,6 +72,12 @@ describe('v0.8.1 WooCommerce production plugin contracts', () => {
       'config/template-catalog.json',
       'services/SessionRepository.php',
       'services/JsonMetaPersistence.php',
+      'storage/StorageManager.php',
+      'storage/StorageDriver.php',
+      'storage/InlineDatabaseDriver.php',
+      'storage/StorageConfig.php',
+      'storage/StorageDriverFactory.php',
+      'storage/StorageKeys.php',
       'services/SessionToken.php',
       'services/PreviewPresenter.php',
       'README.md',
@@ -121,8 +127,10 @@ describe('v0.8.1 WooCommerce production plugin contracts', () => {
     )
     expect(repo.includes('persist verification failed')).toBe(true)
     expect(repo.includes('write_identity_metas')).toBe(true)
-    expect(repo.includes('JsonMetaPersistence')).toBe(true)
+    expect(repo.includes('StorageManager')).toBe(true)
     expect(repo.includes('RuntimeException')).toBe(true)
+    const inline = await fs.readFile(path.join(process.cwd(), 'integrations/woocommerce/eko-print-studio/storage/InlineDatabaseDriver.php'), 'utf8')
+    expect(inline.includes('JsonMetaPersistence')).toBe(true)
   })
 
   it('ADR-0002: all JSON meta writes go through JsonMetaPersistence (no raw encode to meta)', async () => {

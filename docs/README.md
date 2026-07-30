@@ -50,6 +50,8 @@ Se você nunca viu o projeto, comece por [01 — Introdução](./01-introduction
 - [Arquitetura técnica (legado)](./architecture.md)
 - [Roadmap](./roadmap.md)
 - [Checkpoint 2026-07-17 — Cart Edit → PDP](./checkpoints/2026-07-17-cart-edit-pdp-redirect.md)
+- [Checkpoint 2026-07-30 — Storage v2 Completed](./checkpoints/2026-07-30-storage-v2-completed.md)
+- [ADR-0006 Object Storage v2 (Completed)](./architecture/ADR-0006-object-storage-v2.md)
 - [ADR Foundation](./adr/0001-foundation.md)
 - [Architectural Invariants (constituição)](./architecture/invariants.md)
 - [System Guarantees](./architecture/SYSTEM_GUARANTEES.md)

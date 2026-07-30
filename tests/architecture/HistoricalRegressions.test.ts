@@ -28,8 +28,10 @@ describe('Historical Regressions (HR registry)', () => {
     const helper = await readFile(path.join(pluginRoot, 'services/JsonMetaPersistence.php'), 'utf8')
     expect(helper.includes('wp_slash')).toBe(true)
     expect(helper.includes('RuntimeException')).toBe(true)
+    const inline = await readFile(path.join(pluginRoot, 'storage/InlineDatabaseDriver.php'), 'utf8')
+    expect(inline.includes('JsonMetaPersistence')).toBe(true)
     const repo = await readFile(path.join(pluginRoot, 'services/SessionRepository.php'), 'utf8')
-    expect(repo.includes('JsonMetaPersistence')).toBe(true)
+    expect(repo.includes('StorageManager')).toBe(true)
   })
 
   it('HR-04: App never silent-standalones commerce boot', async () => {
@@ -42,8 +44,10 @@ describe('Historical Regressions (HR registry)', () => {
     const repo = await readFile(path.join(pluginRoot, 'services/SessionRepository.php'), 'utf8')
     expect(repo.includes('_eko_session_id')).toBe(true)
     expect(repo.includes('_eko_customization_id')).toBe(true)
-    expect(repo.includes('JsonMetaPersistence')).toBe(true)
+    expect(repo.includes('StorageManager')).toBe(true)
     expect(repo.includes('persist verification failed')).toBe(true)
+    const inline = await readFile(path.join(pluginRoot, 'storage/InlineDatabaseDriver.php'), 'utf8')
+    expect(inline.includes('JsonMetaPersistence')).toBe(true)
   })
 
   it('HR-11 / ADR-0003: close/cart race documented, not silently redesigned', async () => {

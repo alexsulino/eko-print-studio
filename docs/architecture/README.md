@@ -14,6 +14,8 @@
 
 **Backlog classificado:** [`FUTURE_IMPROVEMENTS.md`](./FUTURE_IMPROVEMENTS.md) — nunca implementar automaticamente.
 
+**Storage v2:** [`ADR-0006`](./ADR-0006-object-storage-v2.md) — **Completed (frozen)** · Runtime **InlineDatabaseDriver** · FilesystemDriver **Dormant** · [Checkpoint](../checkpoints/2026-07-30-storage-v2-completed.md)
+
 ```bash
 npm run architecture:verify
 ```
@@ -45,6 +47,7 @@ Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-e
 | [ADR-0003 Known limitations](./ADR-0003-known-limitations.md) | L1–L7 |
 | [ADR-0004 Official flow](./ADR-0004-official-commerce-flow.md) | Freeze do fluxo |
 | [ADR-0005 START_NEW vs RESUME](./ADR-0005-start-new-vs-resume.md) | Decisão imutável de abertura |
+| [ADR-0006 Object Storage v2](./ADR-0006-object-storage-v2.md) | Driver architecture — **Completed (frozen)** |
 | [CONTRIBUTING](../../CONTRIBUTING.md) | Regras de PR |
 
 ## ADRs
@@ -56,6 +59,7 @@ Editor → Save → WooCommerce Persistence → CPT → Cart → Resume → Re-e
 | [0003](./ADR-0003-known-limitations.md) | Known limitations (no quick-fix) |
 | [0004](./ADR-0004-official-commerce-flow.md) | Official commerce flow freeze |
 | [0005](./ADR-0005-start-new-vs-resume.md) | Official START_NEW vs RESUME decision |
+| [0006](./ADR-0006-object-storage-v2.md) | Object Storage v2 — **Completed (frozen)** |
 
 ## Regression & fitness
 
