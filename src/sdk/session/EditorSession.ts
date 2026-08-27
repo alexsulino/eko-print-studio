@@ -201,6 +201,30 @@ export class EditorSessionApi {
     useEditorStore.getState().ungroupSelected()
   }
 
+  bringForwardSelected(): void {
+    useEditorStore.getState().bringForwardSelected()
+  }
+
+  sendBackwardSelected(): void {
+    useEditorStore.getState().sendBackwardSelected()
+  }
+
+  bringToFrontSelected(): void {
+    useEditorStore.getState().bringToFrontSelected()
+  }
+
+  sendToBackSelected(): void {
+    useEditorStore.getState().sendToBackSelected()
+  }
+
+  setElementLocked(elementId: string, locked: boolean): void {
+    useEditorStore.getState().setElementLocked(elementId, locked)
+  }
+
+  setElementVisibility(elementId: string, visible: boolean): void {
+    useEditorStore.getState().setElementVisibility(elementId, visible)
+  }
+
   updateProperty(elementId: string, path: string, value: unknown): boolean {
     return useEditorStore.getState().updateProperty(elementId, path, value)
   }

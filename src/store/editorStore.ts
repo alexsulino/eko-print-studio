@@ -135,6 +135,12 @@ interface EditorStore {
   duplicateSelected: () => void
   groupSelected: () => void
   ungroupSelected: () => void
+  bringForwardSelected: () => void
+  sendBackwardSelected: () => void
+  bringToFrontSelected: () => void
+  sendToBackSelected: () => void
+  setElementLocked: (elementId: string, locked: boolean) => void
+  setElementVisibility: (elementId: string, visible: boolean) => void
   /** Enter nested group editing context (UI-only path). */
   enterGroup: (groupId: string) => boolean
   /** Exit one level of group editing; selects the group that was left. */
@@ -197,6 +203,25 @@ function layoutIds(doc: EkoDocument): { activePageId: string | null; activeSurfa
     activePageId: normalized.pages?.[0]?.id ?? null,
     activeSurfaceId: normalized.surfaces?.[0]?.id ?? null,
   }
+}
+
+/** True when LayerEngine.reorder would change sibling order (boundary → false). */
+function wouldReorderChange(
+  document: EkoDocument,
+  elementId: string,
+  mode: 'forward' | 'backward' | 'front' | 'back',
+): boolean {
+  const target = document.elements.find((el) => el.id === elementId)
+  if (!target) return false
+  const siblings = document.elements
+    .filter((el) => (el.parentId ?? null) === (target.parentId ?? null))
+    .sort((a, b) => a.zIndex - b.zIndex)
+  const index = siblings.findIndex((el) => el.id === elementId)
+  if (index < 0) return false
+  if (mode === 'forward') return index < siblings.length - 1
+  if (mode === 'backward') return index > 0
+  if (mode === 'front') return index < siblings.length - 1
+  return index > 0
 }
 
 function syncWorkspace(
@@ -717,6 +742,55 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const el = doc.elements.find((item) => item.id === id)
     if (!el || el.type !== 'group') return
     get().dispatch({ type: 'UngroupElements', groupId: id, timestamp: Date.now() })
+  },
+
+  bringForwardSelected: () => {
+    const id = get().selectedId
+    const doc = get().document
+    if (!id || !doc) return
+    if (!wouldReorderChange(doc, id, 'forward')) return
+    get().dispatch({ type: 'BringForward', elementId: id, timestamp: Date.now() })
+  },
+
+  sendBackwardSelected: () => {
+    const id = get().selectedId
+    const doc = get().document
+    if (!id || !doc) return
+    if (!wouldReorderChange(doc, id, 'backward')) return
+    get().dispatch({ type: 'SendBackward', elementId: id, timestamp: Date.now() })
+  },
+
+  bringToFrontSelected: () => {
+    const id = get().selectedId
+    const doc = get().document
+    if (!id || !doc) return
+    if (!wouldReorderChange(doc, id, 'front')) return
+    get().dispatch({ type: 'BringToFront', elementId: id, timestamp: Date.now() })
+  },
+
+  sendToBackSelected: () => {
+    const id = get().selectedId
+    const doc = get().document
+    if (!id || !doc) return
+    if (!wouldReorderChange(doc, id, 'back')) return
+    get().dispatch({ type: 'SendToBack', elementId: id, timestamp: Date.now() })
+  },
+
+  setElementLocked: (elementId, locked) => {
+    const doc = get().document
+    const el = doc?.elements.find((item) => item.id === elementId)
+    if (!el) return
+    if (el.locked === locked) return
+    get().dispatch({ type: 'SetLocked', elementId, locked, timestamp: Date.now() })
+  },
+
+  setElementVisibility: (elementId, visible) => {
+    const doc = get().document
+    const el = doc?.elements.find((item) => item.id === elementId)
+    if (!el) return
+    const currentlyVisible = el.visible !== false
+    if (currentlyVisible === visible) return
+    get().dispatch({ type: 'SetVisibility', elementId, visible, timestamp: Date.now() })
   },
 
   enterGroup: (groupId) => {

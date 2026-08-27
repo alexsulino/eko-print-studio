@@ -338,6 +338,17 @@
   background: color-mix(in srgb, var(--eko-accent) 10%, transparent);
 }
 
+.eko-context-menu__item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.eko-context-menu__separator {
+  height: 1px;
+  margin: 0.25rem 0.35rem;
+  background: var(--eko-line);
+}
+
 .eko-context-menu__shortcut {
   color: var(--eko-muted);
   font-size: 0.6875rem;
