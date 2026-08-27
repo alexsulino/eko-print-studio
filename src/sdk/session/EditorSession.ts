@@ -30,6 +30,8 @@ export interface EditorSnapshot {
   selectedIds: string[]
   selectedId: string | null
   hoverId: string | null
+  /** Transient nested-group editing path (UI only). */
+  activeGroupPath: string[]
   viewport: ViewportState
   workspace: WorkspaceState
   grid: GridConfig
@@ -72,6 +74,7 @@ export class EditorSessionApi {
       selectedIds: s.selectedIds,
       selectedId: s.selectedId,
       hoverId: s.interaction.hoveredId,
+      activeGroupPath: s.interaction.activeGroupPath,
       viewport: s.viewport,
       workspace: s.workspace,
       grid: s.grid,
@@ -147,6 +150,18 @@ export class EditorSessionApi {
 
   duplicateSelected(): void {
     useEditorStore.getState().duplicateSelected()
+  }
+
+  enterGroup(groupId: string): boolean {
+    return useEditorStore.getState().enterGroup(groupId)
+  }
+
+  exitGroup(): boolean {
+    return useEditorStore.getState().exitGroup()
+  }
+
+  exitAllGroups(): void {
+    useEditorStore.getState().exitAllGroups()
   }
 
   copySelected(): void {

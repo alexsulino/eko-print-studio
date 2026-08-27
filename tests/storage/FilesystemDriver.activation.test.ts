@@ -11,7 +11,6 @@ import {
   mkdtempSync,
   mkdirSync,
   writeFileSync,
-  readFileSync,
   existsSync,
   rmSync,
   renameSync,

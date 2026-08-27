@@ -4,6 +4,11 @@ import { historyEngine } from '@/core/history/HistoryEngine'
 import { registerBuiltins } from '@/core/registry/registerBuiltins'
 import { viewportManager } from '@/core/viewport/ViewportManager'
 import { SelectionEngine } from '@/core/selection/SelectionEngine'
+import { listSelectableElementIds, filterSelectableElementIds, isElementSelectableInContext } from '@/core/selection/selectableElements'
+import {
+  canEnterGroup,
+  getActiveGroupId,
+} from '@/core/groups/groupEditingContext'
 import { clipboardEngine } from '@/core/clipboard/ClipboardEngine'
 import { SnappingEngine } from '@/core/snapping/SnappingEngine'
 import { AlignmentGuides } from '@/core/alignment/AlignmentGuides'
@@ -125,6 +130,12 @@ interface EditorStore {
   cutSelected: () => void
   pasteClipboard: () => void
   duplicateSelected: () => void
+  /** Enter nested group editing context (UI-only path). */
+  enterGroup: (groupId: string) => boolean
+  /** Exit one level of group editing; selects the group that was left. */
+  exitGroup: () => boolean
+  /** Clear the entire group editing path. */
+  exitAllGroups: () => void
   nudgeSelected: (dx: number, dy: number) => void
   selectAllSelectable: () => void
   cycleSelection: (direction: 1 | -1) => void
@@ -491,14 +502,36 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   },
 
   selectElement: (elementId) => {
+    if (elementId == null) {
+      get().dispatch({ type: 'SelectElement', elementId: null, timestamp: Date.now() })
+      return
+    }
+    const doc = get().document
+    if (
+      doc &&
+      !isElementSelectableInContext(doc, elementId, get().interaction.activeGroupPath)
+    ) {
+      return
+    }
     get().dispatch({ type: 'SelectElement', elementId, timestamp: Date.now() })
   },
 
   selectElements: (elementIds) => {
-    get().dispatch({ type: 'SelectElements', elementIds, timestamp: Date.now() })
+    const doc = get().document
+    const filtered = doc
+      ? filterSelectableElementIds(doc, elementIds, get().interaction.activeGroupPath)
+      : elementIds
+    get().dispatch({ type: 'SelectElements', elementIds: filtered, timestamp: Date.now() })
   },
 
   toggleSelect: (elementId) => {
+    const doc = get().document
+    if (
+      doc &&
+      !isElementSelectableInContext(doc, elementId, get().interaction.activeGroupPath)
+    ) {
+      return
+    }
     const next = SelectionEngine.toggle(get().selectedIds, elementId)
     get().selectElements(next)
   },
@@ -628,6 +661,44 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     get().dispatch({ type: 'DuplicateElements', elementIds: ids, timestamp: Date.now() })
   },
 
+  enterGroup: (groupId) => {
+    const doc = get().document
+    if (!doc) return false
+    const path = get().interaction.activeGroupPath
+    // Already editing this leaf — idempotent success (must run before canEnterGroup).
+    if (getActiveGroupId(path) === groupId) return true
+    if (!canEnterGroup(doc, groupId, path)) return false
+    const nextPath = [...path, groupId]
+    set({
+      interaction: { ...get().interaction, activeGroupPath: nextPath, marquee: null },
+      ...syncSelection([]),
+      lastError: null,
+    })
+    return true
+  },
+
+  exitGroup: () => {
+    const path = get().interaction.activeGroupPath
+    if (!path.length) return false
+    const leaving = path[path.length - 1]!
+    const nextPath = path.slice(0, -1)
+    set({
+      interaction: { ...get().interaction, activeGroupPath: nextPath, marquee: null },
+      ...syncSelection([leaving]),
+      lastError: null,
+    })
+    return true
+  },
+
+  exitAllGroups: () => {
+    if (!get().interaction.activeGroupPath.length) return
+    set({
+      interaction: { ...get().interaction, activeGroupPath: [], marquee: null },
+      ...syncSelection([]),
+      lastError: null,
+    })
+  },
+
   nudgeSelected: (dx, dy) => {
     const doc = get().document
     const ids = get().selectedIds
@@ -647,18 +718,14 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   selectAllSelectable: () => {
     const doc = get().document
     if (!doc) return
-    const ids = doc.elements
-      .filter((el) => templateRulesEngine.can(el, 'select', doc).allowed)
-      .map((el) => el.id)
+    const ids = listSelectableElementIds(doc, get().interaction.activeGroupPath)
     get().selectElements(ids)
   },
 
   cycleSelection: (direction) => {
     const doc = get().document
     if (!doc) return
-    const selectable = doc.elements
-      .filter((el) => templateRulesEngine.can(el, 'select', doc).allowed)
-      .map((el) => el.id)
+    const selectable = listSelectableElementIds(doc, get().interaction.activeGroupPath)
     const next = SelectionEngine.cycle(selectable, get().selectedIds, direction)
     get().selectElements(next)
   },

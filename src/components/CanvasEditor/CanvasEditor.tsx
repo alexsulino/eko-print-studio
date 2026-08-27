@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Rect } from 'react-konva'
 import type Konva from 'konva'
 import { templateRulesEngine } from '@/core/rules/TemplateRulesEngine'
-import { SelectionEngine } from '@/core/selection/SelectionEngine'
 import { AlignmentGuides } from '@/core/alignment/AlignmentGuides'
 import { resolveCanvasSelection, describeTransformCommands } from '@/editor/canvas'
+import {
+  isElementSelectableInContext,
+  resolveContextualMarqueeSelection,
+} from '@/core/selection/selectableElements'
 import { viewportManager } from '@/core/viewport/ViewportManager'
 import { LayoutResolver, RendererAdapter } from '@/core/layout'
 import { markRenderStart, recordRendererMetrics } from '@/diagnostics/editorDiagnostics'
@@ -255,8 +258,15 @@ export function CanvasEditor() {
 
   const handleObjectSelect = useCallback(
     (id: string, modifiers: { ctrlKey: boolean; shiftKey: boolean; metaKey: boolean }) => {
-      const ids = useEditorStore.getState().selectedIds
-      const next = resolveCanvasSelection(ids, id, modifiers)
+      const state = useEditorStore.getState()
+      const doc = state.document
+      if (
+        doc &&
+        !isElementSelectableInContext(doc, id, state.interaction.activeGroupPath)
+      ) {
+        return
+      }
+      const next = resolveCanvasSelection(state.selectedIds, id, modifiers)
       selectElements(next)
     },
     [selectElements],
@@ -514,19 +524,20 @@ export function CanvasEditor() {
           }
 
           if (interaction.mode === 'marquee' && interaction.marquee) {
-            const boxes = document.elements
-              .filter((el) => templateRulesEngine.can(el, 'select', document).allowed)
-              .map((el) => ({
-                id: el.id,
-                x: el.transform.x,
-                y: el.transform.y,
-                width: Math.abs(el.transform.width * el.transform.scaleX),
-                height: Math.abs(el.transform.height * el.transform.scaleY),
-              }))
-            const hitIds = SelectionEngine.fromMarquee(boxes, interaction.marquee)
-            const next = SelectionEngine.applyMarquee(
+            const path = useEditorStore.getState().interaction.activeGroupPath
+            const boxes = document.elements.map((el) => ({
+              id: el.id,
+              x: el.transform.x,
+              y: el.transform.y,
+              width: Math.abs(el.transform.width * el.transform.scaleX),
+              height: Math.abs(el.transform.height * el.transform.scaleY),
+            }))
+            const next = resolveContextualMarqueeSelection(
+              document,
+              path,
+              boxes,
+              interaction.marquee,
               useEditorStore.getState().selectedIds,
-              hitIds,
               marqueeModifiersRef.current,
             )
             selectElements(next)
@@ -571,6 +582,7 @@ export function CanvasEditor() {
           <RegionsLayer regions={frame.regions} />
           <ObjectLayer
             document={viewDocument}
+            activeGroupPath={interaction.activeGroupPath}
             listening={!handMode && !textEditActive}
             editingElementId={editingElementId}
             onSelect={handleObjectSelect}

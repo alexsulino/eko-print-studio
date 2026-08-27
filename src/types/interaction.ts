@@ -157,6 +157,11 @@ export interface InteractionState {
   hoveredId: string | null
   /** Shift held — lock aspect ratio during resize (keyboard-driven). */
   keepRatio: boolean
+  /**
+   * Transient nested-group editing path (UI only).
+   * Leaf = active isolation group. Never persisted on EkoDocument / History.
+   */
+  activeGroupPath: string[]
 }
 
 export const DEFAULT_INTERACTION_STATE: InteractionState = {
@@ -169,6 +174,7 @@ export const DEFAULT_INTERACTION_STATE: InteractionState = {
   spacePressed: false,
   hoveredId: null,
   keepRatio: false,
+  activeGroupPath: [],
 }
 
 export interface ClipboardPayload {

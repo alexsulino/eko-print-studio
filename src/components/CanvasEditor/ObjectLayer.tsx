@@ -5,6 +5,7 @@ import { templateRulesEngine } from '@/core/rules/TemplateRulesEngine'
 import { LayerEngine } from '@/core/layers/LayerEngine'
 import { objectRegistry } from '@/core/registry/ObjectRegistry'
 import type { EkoDocument } from '@/types/document'
+import { isSelectableInGroupContext } from '@/core/groups/groupEditingContext'
 import { recordReactRender } from '@/diagnostics/dragProfiler'
 import { isProtectedElement } from '@/editor/layers/protectedElement'
 import { TextNode } from './nodes/TextNode'
@@ -13,6 +14,7 @@ import { ShapeNode } from './nodes/ShapeNode'
 
 interface ObjectLayerProps {
   document: EkoDocument
+  activeGroupPath?: readonly string[]
   onSelect: (id: string, modifiers: { ctrlKey: boolean; shiftKey: boolean; metaKey: boolean }) => void
   onHover?: (id: string | null) => void
   onDragMove: (id: string, x: number, y: number) => { x: number; y: number }
@@ -26,6 +28,7 @@ interface ObjectLayerProps {
 
 export function ObjectLayer({
   document,
+  activeGroupPath = [],
   onSelect,
   onHover,
   onDragMove,
@@ -49,6 +52,7 @@ export function ObjectLayer({
         if (element.type === 'group') return null
         const flags = LayerEngine.effectiveFlags(element, byId)
         if (!flags.visible) return null
+        const inContext = isSelectableInGroupContext(document, element.id, activeGroupPath)
         return (
           <ElementRenderer
             key={element.id}
@@ -62,7 +66,7 @@ export function ObjectLayer({
             onEditStart={onEditStart}
             suppressPaint={editingElementId === element.id}
             nodeRef={getNodeRef(element.id)}
-            listening={listening}
+            listening={listening && inContext}
           />
         )
       })}

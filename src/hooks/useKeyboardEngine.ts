@@ -59,15 +59,26 @@ export function useKeyboardEngine(enabled = true) {
             store.endInteractionSession()
             return
           }
+          if (store.exitGroup()) {
+            return
+          }
           store.clearSelection()
           store.clearGuides()
           store.setHoveredId(null)
           store.setInteraction({ marquee: null, mode: 'idle' })
           return
-        case 'enter':
+        case 'enter': {
           event.preventDefault()
+          const doc = store.document
+          const id = store.selectedId
+          const el = doc && id ? doc.elements.find((item) => item.id === id) : null
+          if (el?.type === 'group') {
+            store.enterGroup(el.id)
+            return
+          }
           store.setInteraction({ mode: 'idle', marquee: null })
           return
+        }
         case 'copy':
           event.preventDefault()
           store.copySelected()
