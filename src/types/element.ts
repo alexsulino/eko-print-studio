@@ -221,6 +221,26 @@ export interface VariableElement extends ElementBase {
 
 export interface GroupProperties {
   childIds: string[]
+  /** Optional stack packing config — absent means legacy absolute children. */
+  stack?: GroupStackLayout
+}
+
+/** Cross-axis alignment within a stack column/row. */
+export type GroupStackAlignment = 'start' | 'center' | 'end'
+
+/** Pack axis for sibling stacking (`none` = inactive / legacy). */
+export type GroupStackMode = 'none' | 'vertical' | 'horizontal'
+
+/**
+ * Persisted stack config on a group — structural only (no projected geometry).
+ * Used by composition capability gates (P0-B).
+ */
+export interface GroupStackLayout {
+  mode: GroupStackMode
+  /** Gap between siblings in document px (structural metadata). */
+  gap: number
+  /** Cross-axis alignment within the stack column/row. */
+  alignment: GroupStackAlignment
 }
 
 export interface GroupElement extends ElementBase {

@@ -1,0 +1,8 @@
+.eko-composition-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 6px;
+  pointer-events: auto;
+}
