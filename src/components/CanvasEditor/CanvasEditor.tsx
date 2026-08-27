@@ -28,7 +28,6 @@ import {
   recordUseEffect,
 } from '@/diagnostics/dragProfiler'
 import { useEditorStore } from '@/store/editorStore'
-import { useKeyboardEngine } from '@/hooks/useKeyboardEngine'
 import { ObjectLayer } from './ObjectLayer'
 import { SelectionTransformer } from './SelectionTransformer'
 import { GuidesLayer } from './GuidesLayer'
@@ -102,8 +101,6 @@ export function CanvasEditor() {
   const textEditActive = isInteractionSession(session, 'textEdit')
   const editingElementId = textEditActive ? session.elementId : null
   const keepRatio = interaction.keepRatio
-
-  useKeyboardEngine(Boolean(document))
 
   useEffect(() => {
     installDragProfilerBridge()

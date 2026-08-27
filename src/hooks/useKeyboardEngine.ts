@@ -13,6 +13,11 @@ export function registerDiagnosticsToggle(toggle: (() => void) | null) {
   diagnosticsBridge.toggle = toggle ?? undefined
 }
 
+/** Read-only DOM signal from frozen ContextMenuHost — menu open when present. */
+function isContextMenuOpen(): boolean {
+  return Boolean(document.querySelector('[data-testid="context-menu"]'))
+}
+
 /**
  * Binds global shortcuts → store actions (Commands / viewport / selection).
  * No React component should attach its own editor shortcut listeners.
@@ -26,6 +31,9 @@ export function useKeyboardEngine(enabled = true) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (KeyboardEngine.isTypingTarget(event.target)) return
+
+      // Yield Escape to ContextMenuHost (C.4 frozen) — no preventDefault, no editor mutation.
+      if (event.key === 'Escape' && isContextMenuOpen()) return
 
       const intent = KeyboardEngine.resolve(event)
       if (!intent) return

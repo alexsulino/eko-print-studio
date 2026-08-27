@@ -15,6 +15,7 @@ import {
   TopToolbar,
 } from '@/editor/layout'
 import { useDiagnosticsMode } from '@/hooks/useDiagnosticsMode'
+import { useKeyboardEngine } from '@/hooks/useKeyboardEngine'
 import {
   EditorProvider,
   useEditor,
@@ -61,6 +62,8 @@ function CreatorApp() {
   const [commerceBootError, setCommerceBootError] = useState<string | null>(null)
   const { open: diagnosticsOpen, setOpen: setDiagnosticsOpen } = useDiagnosticsMode()
   const { mode, setMode } = useThemeMode('canva')
+
+  useKeyboardEngine(Boolean(snap.document))
 
   useEffect(() => {
     themeEngine.setTheme(mode)
