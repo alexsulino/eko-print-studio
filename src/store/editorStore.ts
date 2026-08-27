@@ -122,6 +122,9 @@ interface EditorStore {
   flipSelected: (axis: 'horizontal' | 'vertical') => void
   alignSelected: (mode: AlignMode) => void
   distributeSelected: (mode: DistributeMode) => void
+  /** Center selection AABB on document frame (trim) — BASE moves, not F2. */
+  centerSelectedHorizontally: (frame?: 'trim') => void
+  centerSelectedVertically: (frame?: 'trim') => void
   updateElementProperties: (elementId: string, properties: Record<string, unknown>) => void
   updateProperty: (elementId: string, path: string, newValue: unknown) => boolean
 
@@ -130,6 +133,8 @@ interface EditorStore {
   cutSelected: () => void
   pasteClipboard: () => void
   duplicateSelected: () => void
+  groupSelected: () => void
+  ungroupSelected: () => void
   /** Enter nested group editing context (UI-only path). */
   enterGroup: (groupId: string) => boolean
   /** Exit one level of group editing; selects the group that was left. */
@@ -598,6 +603,38 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     get().moveElements(moves)
   },
 
+  centerSelectedHorizontally: (_frame = 'trim') => {
+    const doc = get().document
+    const elements = get().getSelectedElements()
+    if (!doc || !elements.length) return
+    const bounds = AlignmentGuides.selectionBounds(elements)
+    if (!bounds) return
+    const { widthPx } = getDocumentPixelSize(doc.canvas)
+    const dx = widthPx / 2 - (bounds.x + bounds.width / 2)
+    if (Math.abs(dx) < 1e-9) return
+    const moves = elements
+      .filter((el) => templateRulesEngine.can(el, 'move', doc).allowed)
+      .map((el) => ({ elementId: el.id, x: el.transform.x + dx, y: el.transform.y }))
+    if (!moves.length) return
+    get().moveElements(moves)
+  },
+
+  centerSelectedVertically: (_frame = 'trim') => {
+    const doc = get().document
+    const elements = get().getSelectedElements()
+    if (!doc || !elements.length) return
+    const bounds = AlignmentGuides.selectionBounds(elements)
+    if (!bounds) return
+    const { heightPx } = getDocumentPixelSize(doc.canvas)
+    const dy = heightPx / 2 - (bounds.y + bounds.height / 2)
+    if (Math.abs(dy) < 1e-9) return
+    const moves = elements
+      .filter((el) => templateRulesEngine.can(el, 'move', doc).allowed)
+      .map((el) => ({ elementId: el.id, x: el.transform.x, y: el.transform.y + dy }))
+    if (!moves.length) return
+    get().moveElements(moves)
+  },
+
   distributeSelected: (mode) => {
     const doc = get().document
     const elements = get().getSelectedElements()
@@ -659,6 +696,27 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const ids = get().selectedIds
     if (!ids.length) return
     get().dispatch({ type: 'DuplicateElements', elementIds: ids, timestamp: Date.now() })
+  },
+
+  groupSelected: () => {
+    const ids = get().selectedIds
+    if (ids.length < 2) return
+    const parentGroupId = getActiveGroupId(get().interaction.activeGroupPath)
+    get().dispatch({
+      type: 'GroupElements',
+      elementIds: ids,
+      parentGroupId,
+      timestamp: Date.now(),
+    })
+  },
+
+  ungroupSelected: () => {
+    const doc = get().document
+    const id = get().selectedId
+    if (!doc || !id) return
+    const el = doc.elements.find((item) => item.id === id)
+    if (!el || el.type !== 'group') return
+    get().dispatch({ type: 'UngroupElements', groupId: id, timestamp: Date.now() })
   },
 
   enterGroup: (groupId) => {

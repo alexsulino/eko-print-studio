@@ -17,6 +17,7 @@ import { historyEngine } from '@/core/history/HistoryEngine'
 import { eventBus, platformEvents } from '@/core/events/EventBus'
 import { ObjectFactory } from '@/core/objects/ObjectFactory'
 import { SelectionEngine } from '@/core/selection/SelectionEngine'
+import type { AlignMode } from '@/types/interaction'
 import { useEditorStore } from '@/store/editorStore'
 import { downloadDocumentJson } from '@/services/documentService'
 import { localDocumentProvider } from '@/providers/LocalDocumentProvider'
@@ -178,6 +179,26 @@ export class EditorSessionApi {
 
   flipSelected(axis: 'horizontal' | 'vertical'): void {
     useEditorStore.getState().flipSelected(axis)
+  }
+
+  alignSelected(mode: AlignMode): void {
+    useEditorStore.getState().alignSelected(mode)
+  }
+
+  centerSelectedHorizontally(frame: 'trim' = 'trim'): void {
+    useEditorStore.getState().centerSelectedHorizontally(frame)
+  }
+
+  centerSelectedVertically(frame: 'trim' = 'trim'): void {
+    useEditorStore.getState().centerSelectedVertically(frame)
+  }
+
+  groupSelected(): void {
+    useEditorStore.getState().groupSelected()
+  }
+
+  ungroupSelected(): void {
+    useEditorStore.getState().ungroupSelected()
   }
 
   updateProperty(elementId: string, path: string, value: unknown): boolean {

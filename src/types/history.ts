@@ -188,6 +188,8 @@ export interface GroupElementsCommand extends EditorCommandBase {
   type: 'GroupElements'
   elementIds: string[]
   name?: string
+  /** When set, new group becomes a child of this active group (P0-A context). */
+  parentGroupId?: string | null
 }
 
 export interface UngroupElementsCommand extends EditorCommandBase {

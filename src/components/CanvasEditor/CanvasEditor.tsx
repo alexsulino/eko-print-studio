@@ -38,6 +38,8 @@ import { applyNodeRefToMap } from './hooks/konvaNodeRefRegistry'
 import { useKonvaNodeRefRegistry } from './hooks/useKonvaNodeRefRegistry'
 import { AssetResolverProvider } from './assets/AssetResolverProvider'
 import { TextEditOverlay } from '@/editor/canvas/TextEditOverlay'
+import { useOptionalSelectionScreenBoundsBridge } from '@/editor/canvas/SelectionScreenBoundsContext'
+import { publishSelectionVisualBounds } from './selectionVisualScreenBounds'
 import { isInteractionSession } from '@/types/interaction'
 
 function stageSize(width: number, height: number) {
@@ -65,6 +67,7 @@ export function CanvasEditor() {
   const [nodeMapVersion, setNodeMapVersion] = useState(0)
   const panLastRef = useRef<{ x: number; y: number } | null>(null)
   const fittedOnceRef = useRef(false)
+  const boundsRafRef = useRef<number | null>(null)
   const marqueeModifiersRef = useRef<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }>({
     ctrlKey: false,
     metaKey: false,
@@ -117,6 +120,41 @@ export function CanvasEditor() {
   }, [])
 
   const nodeRefRegistry = useKonvaNodeRefRegistry(handleNodeRef)
+  const selectionBoundsBridge = useOptionalSelectionScreenBoundsBridge()
+  const selectionBoundsBridgeRef = useRef(selectionBoundsBridge)
+  selectionBoundsBridgeRef.current = selectionBoundsBridge
+
+  const schedulePublishSelectionBounds = useCallback(() => {
+    if (boundsRafRef.current != null) return
+    boundsRafRef.current = requestAnimationFrame(() => {
+      boundsRafRef.current = null
+      const bridge = selectionBoundsBridgeRef.current
+      if (!bridge) return
+      const host =
+        (containerRef.current?.closest('[data-eko-canvas]') as HTMLElement | null) ?? null
+      const ids = useEditorStore.getState().selectedIds
+      publishSelectionVisualBounds({
+        selectedIds: ids,
+        nodeMap: nodeMapRef.current,
+        hostElement: host,
+        bridge,
+      })
+    })
+  }, [])
+
+  useEffect(() => {
+    schedulePublishSelectionBounds()
+  }, [
+    selectedIds,
+    viewport.zoom,
+    viewport.panX,
+    viewport.panY,
+    viewport.stageWidth,
+    viewport.stageHeight,
+    nodeMapVersion,
+    selectionBoundsBridge,
+    schedulePublishSelectionBounds,
+  ])
 
   if (devRenderTrace) {
     recordCanvasEditorRender()
@@ -317,9 +355,10 @@ export function CanvasEditor() {
           }
         }
       }
+      schedulePublishSelectionBounds()
       return { x: snapped.x, y: snapped.y }
     },
-    [setInteraction, snapMove, setGuides],
+    [setInteraction, snapMove, setGuides, schedulePublishSelectionBounds],
   )
 
   const handleObjectDragEnd = useCallback(
@@ -348,14 +387,16 @@ export function CanvasEditor() {
           useEditorStore.getState().moveElements(moves)
           clearGuides()
           endDragProfile({ id, multi: true })
+          schedulePublishSelectionBounds()
           return
         }
       }
       moveElement(id, snapped.x, snapped.y)
       clearGuides()
       endDragProfile({ id, multi: false })
+      schedulePublishSelectionBounds()
     },
-    [snapMove, moveElement, clearGuides],
+    [snapMove, moveElement, clearGuides, schedulePublishSelectionBounds],
   )
 
   const handleTextEditStart = useCallback(
@@ -615,6 +656,7 @@ export function CanvasEditor() {
                 transformElements(transforms)
                 clearGuides()
                 setInteraction({ mode: 'idle' })
+                schedulePublishSelectionBounds()
               }}
             />
           ) : null}

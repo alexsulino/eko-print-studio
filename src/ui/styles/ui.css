@@ -291,6 +291,8 @@
 }
 
 .eko-floating-toolbar {
+  position: absolute;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -299,6 +301,8 @@
   border-radius: var(--eko-radius-lg);
   background: var(--eko-panel-elevated, #fff);
   box-shadow: var(--eko-shadow-3);
+  pointer-events: auto;
+  /* left/top set inline from selection screen bounds — do not scale with canvas zoom */
 }
 
 .eko-context-menu {

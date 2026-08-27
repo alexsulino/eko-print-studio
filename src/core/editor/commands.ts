@@ -7,6 +7,7 @@ import { TransformerEngine } from '@/core/transformer/TransformerEngine'
 import { clipboardEngine } from '@/core/clipboard/ClipboardEngine'
 import { LayerEngine } from '@/core/layers/LayerEngine'
 import { GroupEngine } from '@/core/groups/GroupEngine'
+import { canFlipElement } from '@/core/permissions/canFlipElement'
 import { PropertyEngine } from '@/core/properties/PropertyEngine'
 import { getPropertySchema } from '@/core/properties/propertySchemas'
 import { addBlankPage, duplicateDocumentPage } from '@/core/pages/pageMutations'
@@ -262,8 +263,11 @@ export function applyCommand(
     case 'FlipElement': {
       const el = findElement(document, command.elementId)
       if (!el) return { document, success: false, reason: 'Element not found' }
-      const check = guard(document, el, 'resize')
-      if (!check.ok) return { document, success: false, reason: check.reason }
+      // Flip mirrors via scale sign — not a resize. Shared gate with toolbar resolver.
+      const check = canFlipElement(document, el)
+      if (!check.allowed) {
+        return { document, success: false, reason: check.reason ?? 'Flip not allowed' }
+      }
       return {
         success: true,
         document: updateElement(document, command.elementId, (current) => ({
@@ -631,7 +635,12 @@ export function applyCommand(
       if (!document.permissions.canEdit) {
         return { document, success: false, reason: 'Document permissions deny editing' }
       }
-      const next = GroupEngine.createGroup(document, command.elementIds, command.name)
+      const next = GroupEngine.createGroup(
+        document,
+        command.elementIds,
+        command.name,
+        command.parentGroupId,
+      )
       const group = next.elements.find((el) => el.type === 'group' && !document.elements.some((d) => d.id === el.id))
       return {
         success: true,

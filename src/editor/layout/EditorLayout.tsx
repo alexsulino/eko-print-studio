@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { SelectionScreenBoundsProvider } from '@/editor/canvas/SelectionScreenBoundsContext'
 import './editor-layout.css'
 
 export interface EditorLayoutProps {
@@ -79,8 +80,12 @@ export function EditorLayout({
           onMouseDown={(e) => startResize('left', e)}
         />
         <section className="eko-editor-layout__canvas" aria-label="Canvas" data-eko-canvas>
-          {canvas}
-          {canvasOverlay ? <div className="eko-editor-layout__canvas-overlay">{canvasOverlay}</div> : null}
+          <SelectionScreenBoundsProvider>
+            {canvas}
+            {canvasOverlay ? (
+              <div className="eko-editor-layout__canvas-overlay">{canvasOverlay}</div>
+            ) : null}
+          </SelectionScreenBoundsProvider>
         </section>
         <div
           className="eko-editor-layout__resizer"

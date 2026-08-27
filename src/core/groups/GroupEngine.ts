@@ -17,7 +17,12 @@ export interface GroupBounds {
  * Groups behave as objects: moving/resizing a group deltas its descendants.
  */
 export class GroupEngine {
-  static createGroup(document: EkoDocument, elementIds: string[], name?: string): EkoDocument {
+  static createGroup(
+    document: EkoDocument,
+    elementIds: string[],
+    name?: string,
+    parentGroupId?: string | null,
+  ): EkoDocument {
     const doc = normalizeDocument(document)
     const unique = [...new Set(elementIds)]
     if (unique.length < 2) return doc
@@ -33,6 +38,12 @@ export class GroupEngine {
     const maxZ = Math.max(...members.map((el) => el.zIndex))
     const ts = new Date().toISOString()
 
+    const parentOk =
+      parentGroupId &&
+      doc.elements.some((el) => el.id === parentGroupId && el.type === 'group')
+        ? parentGroupId
+        : null
+
     const groupId = createId('group')
     const groupName = name ?? NamingEngine.nextName(doc.elements, 'Group')
     const group: GroupElement = migrateElement({
@@ -45,7 +56,7 @@ export class GroupEngine {
       selectable: true,
       editable: true,
       zIndex: maxZ + 1,
-      parentId: null,
+      parentId: parentOk,
       surfaceId: members[0]?.surfaceId ?? null,
       pageId: members[0]?.pageId ?? null,
       createdAt: ts,
@@ -76,20 +87,43 @@ export class GroupEngine {
     }) as GroupElement
 
     const memberIds = new Set(members.map((el) => el.id))
-    const elements = doc.elements.map((el) =>
-      memberIds.has(el.id) ? { ...el, parentId: groupId, updatedAt: ts } : el,
-    )
+    let elements = doc.elements.map((el) => {
+      if (el.type === 'group') {
+        const nextChildren = el.properties.childIds.filter((id) => !memberIds.has(id))
+        if (nextChildren.length !== el.properties.childIds.length) {
+          return {
+            ...el,
+            properties: { ...el.properties, childIds: nextChildren },
+            updatedAt: ts,
+          }
+        }
+      }
+      return memberIds.has(el.id) ? { ...el, parentId: groupId, updatedAt: ts } : el
+    })
+
+    if (parentOk) {
+      elements = elements.map((el) => {
+        if (el.id !== parentOk || el.type !== 'group') return el
+        const childIds = el.properties.childIds.filter((id) => !memberIds.has(id))
+        return {
+          ...el,
+          properties: { ...el.properties, childIds: [...childIds, groupId] },
+          updatedAt: ts,
+        }
+      })
+    }
+
     elements.push(group)
 
     const surfaces = (doc.surfaces ?? []).map((surface) => ({
       ...surface,
       elementIds: [
         ...surface.elementIds.filter((id) => !memberIds.has(id)),
-        ...(surface.elementIds.some((id) => memberIds.has(id)) ? [groupId] : []),
+        ...(surface.elementIds.some((id) => memberIds.has(id)) && !parentOk ? [groupId] : []),
       ],
     }))
 
-    if (!surfaces.some((s) => s.elementIds.includes(groupId)) && surfaces[0]) {
+    if (!parentOk && !surfaces.some((s) => s.elementIds.includes(groupId)) && surfaces[0]) {
       surfaces[0] = {
         ...surfaces[0],
         elementIds: [...surfaces[0].elementIds, groupId],
