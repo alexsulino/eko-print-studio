@@ -8,6 +8,8 @@ import { clipboardEngine } from '@/core/clipboard/ClipboardEngine'
 import { LayerEngine } from '@/core/layers/LayerEngine'
 import { GroupEngine } from '@/core/groups/GroupEngine'
 import { canFlipElement } from '@/core/permissions/canFlipElement'
+import { applyCustomerEditable } from '@/core/permissions/elementPermissions'
+import { applyInteractionConstraints } from '@/core/permissions/interactionConstraints'
 import { PropertyEngine } from '@/core/properties/PropertyEngine'
 import { getPropertySchema } from '@/core/properties/propertySchemas'
 import { addBlankPage, duplicateDocumentPage } from '@/core/pages/pageMutations'
@@ -444,6 +446,42 @@ export function applyCommand(
           ...current,
           locked: command.locked,
         })),
+      }
+    }
+
+    case 'SetElementCustomerEditable': {
+      if (document.type !== 'template') {
+        return {
+          document,
+          success: false,
+          reason: 'Customer editable permission can only be set on Template Masters',
+        }
+      }
+      const el = findElement(document, command.elementId)
+      if (!el) return { document, success: false, reason: 'Element not found' }
+      return {
+        success: true,
+        document: updateElement(document, command.elementId, (current) =>
+          applyCustomerEditable(current, command.editable),
+        ),
+      }
+    }
+
+    case 'SetElementInteractionConstraints': {
+      if (document.type !== 'template') {
+        return {
+          document,
+          success: false,
+          reason: 'Interaction constraints can only be set on Template Masters',
+        }
+      }
+      const el = findElement(document, command.elementId)
+      if (!el) return { document, success: false, reason: 'Element not found' }
+      return {
+        success: true,
+        document: updateElement(document, command.elementId, (current) =>
+          applyInteractionConstraints(current, command.constraints),
+        ),
       }
     }
 

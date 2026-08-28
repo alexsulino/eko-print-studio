@@ -4,6 +4,7 @@
 import type { EkoElement } from '@/types/element'
 import {
   editableDoc,
+  authorMasterDoc,
   baseTransform,
   groupEl,
   textEl,
@@ -15,15 +16,16 @@ export {
   groupEl,
   wireParents,
   editableDoc,
+  authorMasterDoc,
   legacyThreeElements,
   multiStackDoc,
   stackVerticalStartDoc,
   load,
 } from '../layout/compositionP0bFixtures'
 
-/** Alias used by historical C.2 tests (editable document). */
+/** Unlocked Template Master for UI tests that require Author bypass semantics. */
 export function authorDoc(elements: EkoElement[]) {
-  return editableDoc(elements)
+  return authorMasterDoc(elements)
 }
 
 /** Nested outer group with inner group + sibling — P0-A context tests. */

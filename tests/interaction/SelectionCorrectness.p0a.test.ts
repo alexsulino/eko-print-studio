@@ -90,7 +90,7 @@ function wireParents(elements: EkoElement[]): EkoElement[] {
 function editableDoc(elements: EkoElement[]): EkoDocument {
   return normalizeDocument(
     createEmptyDocument({
-      type: 'template',
+      type: 'session',
       permissions: defaultPermissions({ lockMaster: false, canEdit: true, canAddElements: true }),
       elements: wireParents(elements),
     }),

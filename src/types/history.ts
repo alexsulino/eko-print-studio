@@ -1,5 +1,5 @@
 import type { EkoDocument } from './document'
-import type { EkoElement, ElementTransform } from './element'
+import type { EkoElement, ElementConstraints, ElementTransform } from './element'
 
 export type EditorCommandType =
   | 'LoadDocument'
@@ -17,6 +17,8 @@ export type EditorCommandType =
   | 'UpdateProperty'
   | 'SetVisibility'
   | 'SetLocked'
+  | 'SetElementCustomerEditable'
+  | 'SetElementInteractionConstraints'
   | 'DeleteElements'
   | 'AddElements'
   | 'DuplicateElements'
@@ -133,6 +135,32 @@ export interface SetLockedCommand extends EditorCommandBase {
   type: 'SetLocked'
   elementId: string
   locked: boolean
+}
+
+export interface SetElementCustomerEditableCommand extends EditorCommandBase {
+  type: 'SetElementCustomerEditable'
+  elementId: string
+  editable: boolean
+}
+
+export interface SetElementInteractionConstraintsCommand extends EditorCommandBase {
+  type: 'SetElementInteractionConstraints'
+  elementId: string
+  constraints: Partial<
+    Pick<
+      ElementConstraints,
+      | 'selectable'
+      | 'move'
+      | 'resize'
+      | 'rotate'
+      | 'changeText'
+      | 'changeFont'
+      | 'changeColor'
+      | 'replaceImage'
+      | 'crop'
+      | 'delete'
+    >
+  >
 }
 
 export interface DeleteElementsCommand extends EditorCommandBase {
@@ -253,6 +281,8 @@ export type EditorCommand =
   | UpdatePropertyCommand
   | SetVisibilityCommand
   | SetLockedCommand
+  | SetElementCustomerEditableCommand
+  | SetElementInteractionConstraintsCommand
   | DeleteElementsCommand
   | AddElementsCommand
   | DuplicateElementsCommand

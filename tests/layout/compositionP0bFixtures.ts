@@ -86,6 +86,18 @@ export function wireParents(elements: EkoElement[]): EkoElement[] {
 export function editableDoc(elements: EkoElement[]): EkoDocument {
   return normalizeDocument(
     createEmptyDocument({
+      type: 'session',
+      canvas: { width: 400, height: 400, unit: 'px', dpi: 72, backgroundColor: '#fff' },
+      permissions: defaultPermissions({ lockMaster: false, canEdit: true, canAddElements: true }),
+      elements: wireParents(elements),
+    }),
+  )
+}
+
+/** Unlocked Template Master — Author editing context (not Creator session). */
+export function authorMasterDoc(elements: EkoElement[]): EkoDocument {
+  return normalizeDocument(
+    createEmptyDocument({
       type: 'template',
       canvas: { width: 400, height: 400, unit: 'px', dpi: 72, backgroundColor: '#fff' },
       permissions: defaultPermissions({ lockMaster: false, canEdit: true, canAddElements: true }),

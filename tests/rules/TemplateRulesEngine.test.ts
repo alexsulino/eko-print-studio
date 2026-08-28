@@ -18,10 +18,10 @@ describe('TemplateRulesEngine', () => {
     expect(templateRulesEngine.can(name, 'move', session).allowed).toBe(true)
   })
 
-  it('allows selecting protected brand elements but denies move', () => {
+  it('denies selecting and moving protected brand elements in Creator', () => {
     const session = cloneToSession(sampleMasterTemplate)
     const brand = session.elements.find((el) => el.slug === 'brand-logo')!
-    expect(templateRulesEngine.can(brand, 'select', session).allowed).toBe(true)
+    expect(templateRulesEngine.can(brand, 'select', session).allowed).toBe(false)
     expect(templateRulesEngine.can(brand, 'move', session).allowed).toBe(false)
   })
   it('validates allowed fonts', () => {
