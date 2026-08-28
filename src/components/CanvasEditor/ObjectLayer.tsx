@@ -143,7 +143,7 @@ const ElementRenderer = memo(function ElementRenderer({
     suppressPaint: Boolean(suppressPaint),
     interactionCursor: !canSelect
       ? undefined
-      : isProtectedElement(element) || !canMove
+      : isProtectedElement(element, document) || !canMove
         ? 'not-allowed'
         : 'move',
     onSelect: handleSelect,

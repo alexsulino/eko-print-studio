@@ -22,14 +22,14 @@ import { elementLifecycle } from '@/core/document/elementLifecycle'
 import { documentEvents, eventBus, platformEvents } from '@/core/events/EventBus'
 import { PropertyEngine } from '@/core/properties/PropertyEngine'
 import { LayoutResolver } from '@/core/layout'
-import { SAMPLE_MASTER_ID } from '@/core/templates'
+import { SAMPLE_MASTER_ID, templateRegistry } from '@/core/templates'
 import { localDocumentProvider } from '@/providers/LocalDocumentProvider'
 import { exportDocument, importDocument } from '@/services/documentService'
 import { templateRulesEngine } from '@/core/rules/TemplateRulesEngine'
 import { reconcileActiveLayout } from '@/core/pages/pageMutations'
 import { getDocumentPixelSize } from '@/core/document/units'
 import type { EkoDocument } from '@/types/document'
-import type { EkoElement, ElementTransform } from '@/types/element'
+import type { EkoElement, ElementConstraints, ElementTransform } from '@/types/element'
 import type { EditorCommand } from '@/types/history'
 import type { ViewportState } from '@/types/viewport'
 import {
@@ -141,6 +141,11 @@ interface EditorStore {
   sendToBackSelected: () => void
   setElementLocked: (elementId: string, locked: boolean) => void
   setElementVisibility: (elementId: string, visible: boolean) => void
+  setElementCustomerEditable: (elementId: string, editable: boolean) => boolean
+  setElementInteractionConstraints: (
+    elementId: string,
+    constraints: Partial<ElementConstraints>,
+  ) => boolean
   /** Enter nested group editing context (UI-only path). */
   enterGroup: (groupId: string) => boolean
   /** Exit one level of group editing; selects the group that was left. */
@@ -791,6 +796,44 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const currentlyVisible = el.visible !== false
     if (currentlyVisible === visible) return
     get().dispatch({ type: 'SetVisibility', elementId, visible, timestamp: Date.now() })
+  },
+
+  setElementCustomerEditable: (elementId, editable) => {
+    const doc = get().document
+    if (!doc || doc.type !== 'template') {
+      set({ lastError: 'Customer editable permission requires a Template Master in Author Mode' })
+      return false
+    }
+    const status = templateRegistry.get(doc.id)?.status
+    if (status === 'archived') {
+      set({ lastError: 'Cannot edit permissions on an archived Template Master' })
+      return false
+    }
+    return get().dispatch({
+      type: 'SetElementCustomerEditable',
+      elementId,
+      editable,
+      timestamp: Date.now(),
+    })
+  },
+
+  setElementInteractionConstraints: (elementId, constraints) => {
+    const doc = get().document
+    if (!doc || doc.type !== 'template') {
+      set({ lastError: 'Interaction constraints require a Template Master in Author Mode' })
+      return false
+    }
+    const status = templateRegistry.get(doc.id)?.status
+    if (status === 'archived') {
+      set({ lastError: 'Cannot edit interaction rules on an archived Template Master' })
+      return false
+    }
+    return get().dispatch({
+      type: 'SetElementInteractionConstraints',
+      elementId,
+      constraints,
+      timestamp: Date.now(),
+    })
   },
 
   enterGroup: (groupId) => {

@@ -1,5 +1,5 @@
 import type { EkoDocument } from '@/types/document'
-import type { EkoElement, ElementType, ObjectCapabilities } from '@/types/element'
+import type { EkoElement, ElementConstraints, ElementType, ObjectCapabilities } from '@/types/element'
 import type { EditorCommand } from '@/types/history'
 import type { PropertyDescriptor } from '@/types/properties'
 import type { ViewportState } from '@/types/viewport'
@@ -223,6 +223,17 @@ export class EditorSessionApi {
 
   setElementVisibility(elementId: string, visible: boolean): void {
     useEditorStore.getState().setElementVisibility(elementId, visible)
+  }
+
+  setElementCustomerEditable(elementId: string, editable: boolean): boolean {
+    return useEditorStore.getState().setElementCustomerEditable(elementId, editable)
+  }
+
+  setElementInteractionConstraints(
+    elementId: string,
+    constraints: Partial<ElementConstraints>,
+  ): boolean {
+    return useEditorStore.getState().setElementInteractionConstraints(elementId, constraints)
   }
 
   updateProperty(elementId: string, path: string, value: unknown): boolean {
